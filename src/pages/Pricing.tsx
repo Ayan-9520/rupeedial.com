@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import {
   ACTIVATION_FEE,
   CATEGORY_LEAD_PRICES,
-  CRM_APP_URL,
   PARTNER_PLANS,
   PAYOUT_MIN,
+  RECHARGE_BONUS,
   RECHARGE_MIN,
   cycleLabel,
   cyclePrice,
@@ -107,22 +107,16 @@ const PricingPage: React.FC = () => {
                   ))}
                 </ul>
 
-                <a
-                  href={`${CRM_APP_URL}/auth?next=/dashboard/billing`}
+                <Link
+                  to={`/pricing/${plan.id}?cycle=${cycle}`}
                   className={`mt-6 rounded-lg py-3 text-center text-sm font-semibold transition ${
                     plan.highlighted
                       ? "bg-[#10662A] text-white hover:bg-[#0c5222]"
                       : "border border-[#10662A] text-[#10662A] hover:bg-green-50"
                   }`}
                 >
-                  Choose {plan.name}
-                </a>
-                <p className="mt-2 text-center text-xs text-gray-500">
-                  Not a partner yet?{" "}
-                  <Link to="/partner-login" className="font-semibold text-[#10662A] hover:underline">
-                    Apply here
-                  </Link>
-                </p>
+                  View {plan.name} details
+                </Link>
               </article>
             );
           })}
@@ -154,8 +148,12 @@ const PricingPage: React.FC = () => {
               {[
                 `One-time activation fee (optional): ₹${ACTIVATION_FEE}`,
                 `Minimum wallet recharge: ₹${RECHARGE_MIN}`,
+                ...RECHARGE_BONUS.map(
+                  (row) =>
+                    `Recharge ₹${row.min.toLocaleString("en-IN")} or more: ${row.percent}% extra lead credit (not cash)`,
+                ),
                 `Minimum payout to bank: ₹${PAYOUT_MIN}`,
-                "Cancel anytime. Unused lead credits stay in your wallet (not refundable as cash).",
+                "Cancel anytime. Unused lead credits, including bonus credit, stay in your wallet and are not refundable as cash.",
                 "Growth and Pro Team get a public profile page on RupeeDial.",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2">

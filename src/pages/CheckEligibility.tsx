@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { apiUrl } from "../config/api";
+import BusinessEligibility from "../components/eligibility/BusinessEligibility";
 import { CRM_API_URL, CRM_APP_URL } from "../data/partnerPlans";
 import {
   ASSUMED_CIBIL,
@@ -113,6 +114,25 @@ const MoneyInput: React.FC<{
   </div>
 );
 
+const BUSINESS_PRODUCT_FACILITY: Record<string, string> = {
+  "MSME Loan": "term_loan",
+  "Mudra Loan": "term_loan",
+  "Machinery Loan": "machinery_loan",
+  "Business Loan": "unsecured_business_loan",
+  "Working Capital Loan": "cash_credit",
+  "Startup Business Loan": "term_loan",
+  "CGTMSE Loan": "term_loan",
+  "PMEGP Loan": "term_loan",
+  "Stand-Up India": "term_loan",
+  "Subsidy Linked MSME": "term_loan",
+  "Export Finance": "bill_discounting",
+  "Import Finance": "letter_of_credit",
+  "LC / BG": "bank_guarantee",
+  "Invoice Financing": "invoice_discounting",
+  "Cash Credit (CC)": "cash_credit",
+  "Overdraft (OD)": "overdraft",
+};
+
 const chanceStyle: Record<Offer["chance"], string> = {
   High: "text-green-700",
   Good: "text-sky-700",
@@ -122,9 +142,15 @@ const chanceStyle: Record<Offer["chance"], string> = {
 const LoanEligibilityPage: React.FC = () => {
   const location = useLocation();
   const queryProduct = new URLSearchParams(location.search).get("product");
+  const queryRef = (new URLSearchParams(location.search).get("ref") || "").trim();
   const stateProduct = (location.state as { product?: string } | null)?.product;
   const initialProduct = isProduct(stateProduct) ? stateProduct : isProduct(queryProduct) ? queryProduct : "";
+  const initialFacility = initialProduct ? BUSINESS_PRODUCT_FACILITY[initialProduct] ?? "" : "";
+  const queryType = new URLSearchParams(location.search).get("type");
 
+  const [mode, setMode] = useState<"retail" | "business">(
+    queryType === "business" || initialFacility ? "business" : "retail",
+  );
   const [step, setStep] = useState<Step>(1);
   const [part, setPart] = useState(1);
   const [crmLogin, setCrmLogin] = useState<{ email: string; password: string | null } | null>(null);
@@ -309,12 +335,13 @@ const LoanEligibilityPage: React.FC = () => {
           tenureMonths: selectedOffer.tenureMonths,
           emi: selectedOffer.monthly,
           acceptConsent: form.acceptConsent,
+          ref_code: queryRef || null,
         })
       );
       fd.append("selectedBank", selectedOffer.lender.name);
       (Object.keys(files) as DocBucket[]).forEach((k) => files[k].forEach((f) => fd.append(`${k}[]`, f)));
 
-      if (import.meta.env.DEV) {
+      if (import.meta.env.VITE_DIRECT_CRM === "1") {
         const key =
           (import.meta.env.VITE_CRM_PUBLIC_API_KEY as string | undefined) ||
           "rupeedial-website-key-change-me";
@@ -338,6 +365,7 @@ const LoanEligibilityPage: React.FC = () => {
             emi: selectedOffer.monthly,
             documents: requiredDocs,
             website_lead_id: `ELIG-${Date.now()}`,
+            ref_code: queryRef || null,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -413,10 +441,31 @@ const LoanEligibilityPage: React.FC = () => {
     <main className="min-h-screen bg-gray-50 pb-24 sm:pb-12">
       {/* HERO */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <h1 className="text-2xl font-extrabold leading-tight text-[#10662A] sm:text-3xl">Check Loan Eligibility</h1>
+        <h1 className="text-2xl font-extrabold leading-tight text-[#10662A] sm:text-3xl">
+          {mode === "business" ? "Check Business Loan Eligibility" : "Check Loan Eligibility"}
+        </h1>
         <p className="mt-2 text-sm text-gray-600 sm:text-base">
-          Compare amount, interest rate and EMI from 20+ banks and NBFCs. No effect on your CIBIL score.
+          {mode === "business"
+            ? "See working capital and term loan limits, government schemes and matching banks for your business. No documents needed."
+            : "Compare amount, interest rate and EMI from 20+ banks and NBFCs. No effect on your CIBIL score."}
         </p>
+        <div className="mt-4 inline-flex rounded-xl border border-[#d8ecdd] bg-white p-1">
+          {(
+            [
+              ["retail", "Personal & retail"],
+              ["business", "Business loan (MSME)"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMode(key)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${mode === key ? "bg-[#10662A] text-white" : "text-gray-600 hover:text-gray-900"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600 sm:text-sm">
           <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#10662A]" /> No CIBIL impact</span>
           <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-[#10662A]" /> Result in 30 seconds</span>
@@ -424,6 +473,7 @@ const LoanEligibilityPage: React.FC = () => {
         </div>
 
         {/* STEPPER */}
+        {mode === "retail" && (
         <ol className="mt-6 grid grid-cols-4 gap-2">
           {STEPS.map((label, i) => {
             const n = (i + 1) as Step;
@@ -440,10 +490,13 @@ const LoanEligibilityPage: React.FC = () => {
             );
           })}
         </ol>
+        )}
       </section>
 
+      {mode === "business" && <BusinessEligibility initialFacility={initialFacility} />}
+
       {/* STEP 1 — FORM */}
-      {step === 1 && (
+      {mode === "retail" && step === 1 && (
         <section id="eligibility-form" className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_340px]">
           <div className="rd-rise rd-rise-delay-2 rounded-xl border border-[#e2efe6] bg-white p-5 shadow-sm sm:p-8">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#10662A]">Step {part} of 5</p>
@@ -676,7 +729,7 @@ const LoanEligibilityPage: React.FC = () => {
       )}
 
       {/* STEP 2 — OFFERS */}
-      {step === 2 && (
+      {mode === "retail" && step === 2 && (
         <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
           <div className="mb-4 rounded-xl border border-[#e2efe6] bg-white p-4 text-sm text-gray-700">
             <p className="font-semibold text-gray-900">Next best action</p>
@@ -871,7 +924,7 @@ const LoanEligibilityPage: React.FC = () => {
       )}
 
       {/* STEP 3 — DOCUMENTS */}
-      {step === 3 && selectedOffer && (
+      {mode === "retail" && step === 3 && selectedOffer && (
         <section className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_340px]">
           <div className="rd-rise rounded-xl border border-[#e2efe6] bg-white p-5 shadow-sm sm:p-8">
             <h2 className="text-lg font-bold text-gray-900">Upload documents</h2>
@@ -896,7 +949,7 @@ const LoanEligibilityPage: React.FC = () => {
                         </div>
                       </div>
                       <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#10662A]/35 px-4 py-2.5 text-sm font-semibold text-[#10662A] hover:bg-[#E8F7EC]">
-                        <FileUp className="h-4 w-4" /> Choose file
+                        <FileUp className="h-4 w-4" /> Choose file · Optional
                         <input
                           type="file"
                           multiple
@@ -972,7 +1025,7 @@ const LoanEligibilityPage: React.FC = () => {
       )}
 
       {/* STEP 4 — DONE */}
-      {step === 4 && selectedOffer && (
+      {mode === "retail" && step === 4 && selectedOffer && (
         <section className="mx-auto mt-6 max-w-2xl px-4 sm:px-6">
           <div className="rd-rise rounded-xl border border-[#e2efe6] bg-white p-6 text-center shadow-sm sm:p-10">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#E8F7EC]">

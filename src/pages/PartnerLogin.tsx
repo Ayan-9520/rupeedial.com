@@ -4,6 +4,7 @@ import { BadgeCheck, Landmark, MapPinned, ShieldCheck } from "lucide-react";
 import partner from "../assets/images/partnerlogin.png";
 import PartnerApplyWizard from "../components/partner/PartnerApplyWizard";
 import { PARTNER_TYPES } from "../data/partnerTypes";
+import { CRM_APP_URL } from "../data/partnerPlans";
 
 const STEPS = [
   {
@@ -98,8 +99,12 @@ const BecomePartner = () => {
             </div>
             <p className="mt-5 text-sm text-slate-600">
               Already approved?{" "}
-              <Link to="/login" className="font-semibold text-[#10662A] underline-offset-4 hover:underline">
+              <a href={`${CRM_APP_URL}/auth`} className="font-semibold text-[#10662A] underline-offset-4 hover:underline">
                 Partner login
+              </a>
+              {" · "}
+              <Link to="/community" className="font-semibold text-[#10662A] underline-offset-4 hover:underline">
+                Partner stories
               </Link>
             </p>
           </div>
@@ -139,12 +144,17 @@ const BecomePartner = () => {
             ))}
           </div>
           <p className="mt-8 text-center text-sm text-[#5c4d72]">
+            <a href={`${CRM_APP_URL}/auth`} className="font-semibold text-[#10662A]">
+              Already a partner? Sign in or reset password
+            </a>
+          </p>
+          <p className="mt-3 text-center text-sm text-[#5c4d72]">
             <Link to="/pricing" className="font-semibold text-[#10662A]">
               Partner plans
             </Link>
             <span className="mx-2 text-[#d7eadb]">|</span>
-            <Link to="/partners" className="font-semibold text-[#10662A]">
-              Partner directory
+            <Link to="/expert" className="font-semibold text-[#10662A]">
+              Find an expert
             </Link>
             <span className="mx-2 text-[#d7eadb]">|</span>
             <Link to="/learn&earn" className="font-semibold text-[#10662A]">

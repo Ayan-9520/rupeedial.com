@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { apiUrl } from "../config/api";
+import { usePageMeta } from "../hooks/usePageMeta";
+import { loanFigureNote } from "../components/loans/figureNotes";
+import { LoanQuickForm, type LoanQuickValues } from "../components/LoanQuickForm";
 import {
   CheckCircle,
   Factory,
   Settings,
   TrendingUp,
   ShieldCheck,
-  ArrowRight,
 } from "lucide-react";
 
 
@@ -37,37 +39,11 @@ const sectionSub =
 /* ================= COMPONENT ================= */
 
 const MachineryLoan: React.FC = () => {
-  useEffect(() => {
-  // ✅ Page Title
-  document.title =
-    "Machinery Loan for Business | Equipment & Plant Financing | RupeeDial";
-
-  // ✅ Meta Description
-  let meta = document.querySelector('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-
-  meta.setAttribute(
-    "content",
-    "Apply for machinery loan for new or used equipment. Get financing for manufacturing, textile, construction & industrial machinery with flexible tenure and fast approval."
+  usePageMeta(
+    "Machinery Loan Online – Check Eligibility & Apply | RupeeDial",
+    "Explore equipment financing and plant and machinery finance for a new or used machine. RupeeDial helps you apply. The lender decides the offer.",
+    "/machinery-loan"
   );
-
-  // ✅ Canonical URL
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.setAttribute("rel", "canonical");
-    document.head.appendChild(canonical);
-  }
-
-  canonical.setAttribute(
-    "href",
-    "https://rupeedial.com/machinery-loan"
-  );
-}, []);
 
 const [successMsg, setSuccessMsg] = useState<string | null>(null);
 const [submitting, setSubmitting] = useState(false);
@@ -103,7 +79,8 @@ const [submitting, setSubmitting] = useState(false);
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const clean = name === "mobile" ? value.replace(/\D/g, "").slice(0, 10) : value;
+    setForm((prev) => ({ ...prev, [name]: clean }));
   };
 
    const handleSubmit = async () => {
@@ -116,14 +93,24 @@ const [submitting, setSubmitting] = useState(false);
     return;
   }
 
+  if (form.fullName.trim().length < 3) {
+    alert("Please enter your full name");
+    return;
+  }
+
   // 📱 mobile validation
   if (!/^[6-9]\d{9}$/.test(form.mobile)) {
     alert("Please enter a valid 10-digit mobile number");
     return;
   }
 
+  if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    alert("Please enter a valid email address");
+    return;
+  }
+
   // 💰 loan amount validation
-  const loanAmt = Number(form.loanAmount);
+  const loanAmt = Number(String(form.loanAmount).replace(/[^\d]/g, ""));
   if (!loanAmt || loanAmt <= 0) {
     alert("Please enter a valid loan amount");
     return;
@@ -137,19 +124,19 @@ const [submitting, setSubmitting] = useState(false);
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, fullName: form.fullName.trim(), email: form.email.trim(), loanAmount: String(loanAmt) }),
       }
     );
 
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
-    if (!res.ok || data.success === false) {
-      throw new Error(data.message || "Submission failed");
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.message || "Submission failed");
     }
 
     // ✅ success
     setSuccessMsg(
-      "Thank you! Our machinery loan expert will contact you shortly."
+      `Thank you! Reference ${data.referenceId}. Our machinery loan expert will contact you shortly.`
     );
 
     setForm({
@@ -164,7 +151,7 @@ const [submitting, setSubmitting] = useState(false);
 
     setTimeout(() => {
       setSuccessMsg(null);
-    }, 3000);
+    }, 8000);
   } catch (err) {
     if (err instanceof Error) {
       alert(err.message);
@@ -177,36 +164,39 @@ const [submitting, setSubmitting] = useState(false);
 };
 
 
+  void handleChange;
+  void handleSubmit;
+
   return (
     <main className="bg-green-50">
 
       {/* ================= HERO + FORM ================= */}
      <section className="bg-[#F5FFF8] border-b border-slate-100">
-  <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+  <div className="mx-auto flex max-w-6xl flex-col items-start gap-10 px-4 py-10 md:flex-row">
 
     {/* ================= LEFT CONTENT ================= */}
-    <div>
+    <div className="min-w-0 flex-1">
 
       {/* Small badge */}
       <span className="inline-block mb-4 bg-green-100 text-[#10662A] px-4 py-1 rounded-full text-sm font-semibold">
-        Business Equipment Financing
+        Equipment financing
       </span>
 
-      <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#10662A] mb-4 leading-tight">
-        Machinery Loan for <br className="hidden sm:block" />
-        Growing Businesses
+      <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#390A5D] mb-4 leading-tight">
+        Machinery Loan for Plant and Equipment
       </h1>
 
       <p className="text-[#390A5D] mb-6 leading-relaxed max-w-lg">
-        Finance new or used machinery for manufacturing, construction, textile,
-        pharma, food processing and other industrial operations with fast approvals.
+        A machinery loan finances plant and equipment. It is not working-capital
+        money for stock. The lender decides the rate, the tenure and the approval.
       </p>
+      <p className="mb-6 max-w-lg text-xs leading-relaxed text-slate-500">{loanFigureNote}</p>
 
       <ul className="space-y-3 text-sm text-[#390A5D] max-w-lg">
         {[
           "Loans for new & used machinery",
           "Ideal for MSMEs, manufacturers & traders",
-          "Attractive interest rates & flexible tenure",
+          "Rate and tenure come from the lender",
           "Funding from leading banks & NBFCs",
         ].map((t) => (
           <li key={t} className="flex items-start gap-2">
@@ -218,18 +208,18 @@ const [submitting, setSubmitting] = useState(false);
 
       {/* Trust line */}
       <div className="mt-6 flex items-center gap-4 text-xs text-slate-500">
-        <span>✔ No hidden charges</span>
-        <span>✔ Soft enquiry only</span>
-        <span>✔ Quick processing</span>
+        <span>✔ The lender lists any fee</span>
+        <span>✔ The lender decides any credit check</span>
+        <span>✔ Approval time is not fixed</span>
       </div>
       <ul className="mt-4 space-y-2 text-left text-xs text-slate-500">
 
   <li className="flex items-start gap-2">
-    🔒 <span>100% Secure — No impact on credit score</span>
+    🔒 <span>A lender decides whether its credit check affects your score</span>
   </li>
 
   <li className="flex items-start gap-2">
-    ⏱️ <span>Our loan expert will call you within <b>24 working hours</b></span>
+    ⏱️ <span>A specialist calls after you apply. The time is not fixed.</span>
   </li>
 
   <li className="flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed">
@@ -245,102 +235,42 @@ const [submitting, setSubmitting] = useState(false);
 
     </div>
 
-    {/* ================= RIGHT FORM ================= */}
-    <div className="bg-green-50 rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-7">
-
-      {/* SUCCESS MESSAGE */}
-     {successMsg && (
-  <div className="mb-3 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700 flex items-center gap-2">
-    <span className="text-sm">✅</span>
-    <span>{successMsg}</span>
-  </div>
-)}
-
-
-      <h3 className="text-lg font-bold text-[#10662A] mb-1">
-        Apply for Machinery Loan
-      </h3>
-
-      <p className="text-sm text-slate-500 mb-5">
-        Fill this form to get a call from our machinery loan expert.
-      </p>
-
-      <div className="grid grid-col-2 gap-3">
-
-        <input
-          name="companyName"
-          placeholder="Company Name"
-          className={inputClass}
-          value={form.companyName}
-          onChange={handleChange}
-        />
-
-        <input
-          name="fullName"
-          placeholder="Your Name*"
-          className={inputClass}
-          value={form.fullName}
-          onChange={handleChange}
-        />
-
-        <input
-          name="email"
-          placeholder="Email Address"
-          className={inputClass}
-          value={form.email}
-          onChange={handleChange}
-        />
-
-        <input
-          name="mobile"
-          placeholder="Mobile Number*"
-          className={inputClass}
-          value={form.mobile}
-          onChange={handleChange}
-        />
-
-        <input
-          name="machineryType"
-          placeholder="Machinery Type (CNC, Textile, Packaging etc.)"
-          className={inputClass}
-          value={form.machineryType}
-          onChange={handleChange}
-        />
-
-        <input
-          name="loanAmount"
-          placeholder="Required Loan Amount (₹)*"
-          className={inputClass}
-          value={form.loanAmount}
-          onChange={handleChange}
-        />
-
-        <input
-          name="city"
-          placeholder="City"
-          className={inputClass}
-          value={form.city}
-          onChange={handleChange}
-        />
-
-        <button
-  disabled={submitting}
-  onClick={handleSubmit}
-  className={`
-    mt-2 flex items-center justify-center gap-2 rounded-lg py-3
-    text-sm font-semibold text-white transition
-    ${submitting ? "bg-slate-400" : "bg-[#10662A] hover:bg-[#0e5a25]"}
-  `}
->
-  {submitting ? "Submitting..." : "Get Loan Assistance"}
-  <ArrowRight className="w-4 h-4" />
-</button>
-
-
-        <p className="text-xs text-slate-500 text-center mt-2">
-          🔒 100% Secure | No impact on credit score
-        </p>
-      </div>
+    <div className="h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+      <LoanQuickForm
+        eyebrow="Machinery loan"
+        title="Apply for a machinery loan"
+        extraLabel="Machinery"
+        extraOptions={[{ value: "New", label: "New machinery" }, { value: "Used", label: "Used machinery" }]}
+        notice={successMsg && successMsg.startsWith("Could") ? successMsg : ""}
+        done={successMsg && !successMsg.startsWith("Could") ? successMsg : ""}
+        busy={submitting}
+        onSubmit={async (values: LoanQuickValues) => {
+          setSubmitting(true);
+          setSuccessMsg(null);
+          try {
+            const res = await fetch(apiUrl("machinery-loan/apply"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fullName: values.fullName.trim(),
+                mobile: values.mobile,
+                email: values.email.trim(),
+                city: values.city.trim(),
+                loanAmount: values.loanAmount,
+                machineryType: values.extra,
+                companyName: "",
+              }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) throw new Error(data?.message || "Submission failed");
+            setSuccessMsg(data.referenceId || "received");
+          } catch (err) {
+            setSuccessMsg(err instanceof Error ? `Could not submit. ${err.message}` : "Could not submit");
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+      />
     </div>
   </div>
 </section>
@@ -350,7 +280,7 @@ const [submitting, setSubmitting] = useState(false);
 
   <h2 className={sectionTitle}>Machinery Loan EMI Calculator</h2>
   <p className={sectionSub}>
-    Estimate your monthly EMI based on loan amount, interest rate & tenure.
+    The rate already filled in is an illustration so you can see an EMI. It is not a machinery-loan quote.
   </p>
 
   <div className="max-w-4xl mx-auto mt-8 grid md:grid-cols-3 gap-6 px-4">
@@ -374,7 +304,7 @@ const [submitting, setSubmitting] = useState(false);
   {/* Interest Rate */}
   <div>
     <label className="block mb-1 text-sm font-semibold text-[#390A5D]">
-      Interest Rate (% p.a.)
+      Illustrative rate (% p.a.)
     </label>
     <div className="relative">
   <input
@@ -439,7 +369,7 @@ const [submitting, setSubmitting] = useState(false);
       <p className="text-sm text-[#390A5D]">Estimated Monthly EMI</p>
 
     <p className="text-sm text-slate-500 mb-1">
-  Per month for {emiInput.tenure} months
+  Per month for {Math.min(84, Math.max(1, Math.round(emiInput.tenure || 0)))} months
 </p>
 
 <p className="text-2xl font-extrabold text-[#10662A]">
@@ -450,7 +380,7 @@ const [submitting, setSubmitting] = useState(false);
   </div>
   <div className="mt-6 text-center">
   <p className="text-xs text-slate-500">
-    EMI shown is indicative. Final EMI depends on bank approval & credit profile.
+    This rate is an assumption for the calculator. The lender sets the rate, the fee and the approval.
   </p>
 </div>
 
@@ -460,8 +390,7 @@ const [submitting, setSubmitting] = useState(false);
       <section className="py-6">
         <h2 className={sectionTitle}>What is a Machinery Loan?</h2>
         <p className={sectionSub}>
-          A machinery loan enables businesses to finance plant & machinery for
-          expansion, modernization and productivity enhancement.
+          Plant and machinery finance is a loan to buy or upgrade equipment. The machine, the invoice and your business papers are what a lender usually reviews.
         </p>
 
         <div className="max-w-5xl mx-auto mt-8 grid md:grid-cols-3 gap-6 px-4">
@@ -501,7 +430,7 @@ const [submitting, setSubmitting] = useState(false);
 
         <div className="max-w-4xl mx-auto mt-8 grid md:grid-cols-2 gap-6 px-4">
           {[
-            "Business operational for minimum 2 years",
+            "A business that needs a specific machine. The lender sets any vintage rule",
             "Stable turnover & income profile",
             "Valid GST registration (where applicable)",
             "Acceptable credit & repayment history",
@@ -549,7 +478,7 @@ const [submitting, setSubmitting] = useState(false);
       ✓ Dedicated relationship manager
     </div>
     <div className="border bg-white rounded-xl p-6 shadow-sm">
-      ✓ Faster approval & transparent process
+      ✓ The lender’s offer is the pricing. RupeeDial does not sanction the loan
     </div>
   </div>
 </section>
@@ -560,7 +489,7 @@ const [submitting, setSubmitting] = useState(false);
           Upgrade Your Machinery. Grow Your Business.
         </h2>
         <p className="text-sm text-[#390A5D] mb-5">
-          Get expert guidance & best machinery loan offers with Rupeedial.
+          A specialist can help with the equipment invoice and the lender’s checklist.
         </p>
         <a
           href="/expert"
@@ -603,8 +532,7 @@ const [submitting, setSubmitting] = useState(false);
           How much loan can I get on machinery?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          You can get up to 70–85% of the machinery value based on lender policy
-          and credit profile.
+          The share of the machine’s price is set by the lender. This page does not state a percentage.
         </p>
       </details>
 
@@ -613,12 +541,17 @@ const [submitting, setSubmitting] = useState(false);
           What is the tenure of machinery loan?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Machinery loan tenure usually ranges from 3 to 7 years depending on
-          the lender and machinery type.
+          Tenure is on the lender’s sanction and can differ by machine.
         </p>
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction machinery loans. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/msme-loan">MSME Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/business-loan">Business Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/working-capital-loan">Working Capital Loan</a>.
+    </p>
   </div>
 </section>
 

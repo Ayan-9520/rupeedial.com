@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { apiUrl } from "../config/api";
+import { LoanQuickForm, type LoanQuickValues } from "../components/LoanQuickForm";
+import { usePageMeta } from "../hooks/usePageMeta";
+import { loanFigureNote } from "../components/loans/figureNotes";
 import {
   GraduationCap,
   Globe,
   Wallet,
   ShieldCheck,
-  ArrowRight,
   Check,
 } from "lucide-react";
 
@@ -13,9 +15,10 @@ import {
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0E8A4B]";
+void inputClass;
 
 const sectionTitle =
-  "text-2xl md:text-3xl font-extrabold text-green-800 text-center";
+  "text-2xl md:text-3xl font-extrabold text-[#390A5D] text-center";
 
 const sectionSub =
   "text-sm md:text-base text-slate-600 text-center max-w-3xl mx-auto";
@@ -23,42 +26,16 @@ const sectionSub =
 /* ================= COMPONENT ================= */
 
 const EducationLoanNew: React.FC = () => {
-  useEffect(() => {
-  // ✅ Title
-  document.title =
-    "Education Loan for India & Abroad | Low Interest Rates | RupeeDial";
-
-  // ✅ Meta Description
-  let meta = document.querySelector('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-
-  meta.setAttribute(
-    "content",
-    "Apply for education loan for India and abroad. Get student loans up to ₹1.5 Crore with low interest rates, moratorium benefits and expert guidance from RupeeDial."
+  usePageMeta(
+    "Education Loan Online – Check Eligibility & Apply | RupeeDial",
+    "Explore an education loan for studies in India or abroad. RupeeDial helps you apply. The lender decides the amount, rate and approval.",
+    "/education-loan"
   );
-
-  // ✅ Canonical
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.setAttribute("rel", "canonical");
-    document.head.appendChild(canonical);
-  }
-
-  canonical.setAttribute(
-    "href",
-    "https://rupeedial.com/education-loan"
-  );
-}, []);
-
 
   /* ✅ SUCCESS MESSAGE STATE */
   const [success, setSuccess] = useState<string | null>(null);
 const [submitting, setSubmitting] = useState(false);
+const [eduPart, setEduPart] = useState<1 | 2>(1);
 
   /* ✅ FORM STATE */
   const [form, setForm] = useState({
@@ -78,7 +55,8 @@ const [submitting, setSubmitting] = useState(false);
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const clean = name === "mobile" ? value.replace(/\D/g, "").slice(0, 10) : value;
+    setForm((prev) => ({ ...prev, [name]: clean }));
   };
 
   const handleSubmit = async () => {
@@ -94,12 +72,22 @@ const [submitting, setSubmitting] = useState(false);
     return;
   }
 
+  if (form.studentName.trim().length < 3) {
+    alert("Please enter the student's full name");
+    return;
+  }
+
   if (!/^[6-9]\d{9}$/.test(form.mobile)) {
     alert("Please enter a valid 10-digit mobile number");
     return;
   }
 
-  const loanAmt = Number(form.loanAmount);
+  if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    alert("Please enter a valid email address");
+    return;
+  }
+
+  const loanAmt = Number(String(form.loanAmount).replace(/[^\d]/g, ""));
   if (!loanAmt || loanAmt <= 0) {
     alert("Please enter a valid loan amount");
     return;
@@ -113,18 +101,18 @@ const [submitting, setSubmitting] = useState(false);
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, studentName: form.studentName.trim(), email: form.email.trim(), loanAmount: String(loanAmt) }),
       }
     );
 
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
-    if (!res.ok || data.success === false) {
-      throw new Error(data.message || "Submission failed");
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.message || "Submission failed");
     }
 
     setSuccess(
-      "Thank you! Our education loan expert will contact you shortly."
+      `Thank you! Reference ${data.referenceId}. Our education loan expert will contact you shortly.`
     );
 
     setForm({
@@ -137,41 +125,47 @@ const [submitting, setSubmitting] = useState(false);
       city: "",
     });
 
-    setTimeout(() => setSuccess(null), 3000);
-  } catch {
-    alert("Something went wrong. Please try again.");
+    setTimeout(() => setSuccess(null), 8000);
+  } catch (err) {
+    alert(err instanceof Error ? err.message : "Something went wrong. Please try again.");
   } finally {
     setSubmitting(false);
   }
 };
 
 
+  void eduPart;
+  void setEduPart;
+  void handleChange;
+  void handleSubmit;
+
   return (
     <main className="bg-white">
 
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden bg-green-50 border-b">
-  <div className="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+  <div className="mx-auto flex max-w-6xl flex-col items-start gap-10 px-4 py-10 md:flex-row">
 
     {/* LEFT CONTENT */}
-    <div>
+    <div className="min-w-0 flex-1">
       <span className="inline-block mb-4 bg-white text-[#0E8A4B] px-4 py-1 rounded-full text-xs font-semibold">
-        Trusted Education Financing
+        Education loan
       </span>
 
-      <h1 className="text-3xl md:text-5xl  text-green-800 font-extrabold leading-tight mb-5">
-        Study Without <br /> Financial Stress
+      <h1 className="text-3xl md:text-5xl text-[#390A5D] font-extrabold leading-tight mb-5">
+        Education Loan Online – Compare & Apply
       </h1>
 
-      <p className="text-slate-600 mb-6 max-w-lg">
-        Get education loans for India & abroad with low interest rates,
-        flexible repayment and expert guidance from RupeeDial.
+      <p className="text-[#390A5D] mb-6 max-w-lg">
+        Explore a student loan for studies in India or abroad. RupeeDial helps
+        you apply. The lender decides the amount, rate and repayment.
       </p>
+      <p className="mb-6 max-w-lg text-xs leading-relaxed text-slate-500">{loanFigureNote}</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[#390A5D]">
         {[
-          "Loans up to ₹1.5 Crore",
-          "Moratorium available",
+          "Amount set by the lender",
+          "Moratorium depends on the lender",
           "India & Overseas studies",
           "Top banks & NBFCs",
         ].map((t) => (
@@ -183,10 +177,10 @@ const [submitting, setSubmitting] = useState(false);
         {/* TRUST TEXT */}
         <ul className="mt-3 space-y-2 text-left text-xs text-slate-500">
           <li className="flex items-start gap-2">
-            🔒 <span>100% Secure — No impact on credit score</span>
+            🔒 <span>A lender decides whether its credit check affects your score</span>
           </li>
           <li className="flex items-start gap-2">
-            ⏱️ <span>Our loan expert will call you within <b>24 working hours</b></span>
+            ⏱️ <span>A specialist calls after you apply. The time is not fixed.</span>
           </li>
           <li className="flex items-start gap-2 text-[11px] text-slate-400">
             📜{" "}
@@ -199,103 +193,42 @@ const [submitting, setSubmitting] = useState(false);
       </div>
     </div>
 
-    {/* RIGHT FORM */}
-    <div className="bg-white rounded-2xl shadow-lg border p-6">
-
-      {success && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-2 rounded text-sm">
-          ✅ {success}
-        </div>
-      )}
-
-      <h3 className="text-lg text-green-800 font-bold mb-4">
-        Check Your Loan Eligibility
-      </h3>
-
-      {/* FORM FIELDS */}
-      <div className="grid grid-cols-1 gap-4">
-
-        <input
-          name="studentName"
-          value={form.studentName}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="Student Name*"
-        />
-
-        <input
-          name="mobile"
-          value={form.mobile}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="Mobile Number*"
-        />
-
-        <input
-          name="email"
-          value={form.email}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="Email Address"
-        />
-
-        <input
-          name="course"
-          value={form.course}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="Course / Degree"
-        />
-
-        <select
-          name="studyLocation"
-          value={form.studyLocation}
-          onChange={handleChange}
-          className={inputClass}
-        >
-          <option value="">Study Location</option>
-          <option value="India">India</option>
-          <option value="Abroad">Abroad</option>
-        </select>
-
-        <input
-          name="loanAmount"
-          value={form.loanAmount}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="Required Loan Amount (₹)"
-        />
-
-        {/* 🔥 LAST ROW: City + Button */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
-          <input
-            name="city"
-            value={form.city}
-            onChange={handleChange}
-            className={inputClass}
-            placeholder="City"
-          />
-
-         <button
-  onClick={handleSubmit}
-  disabled={submitting}
-  className={`
-    flex items-center justify-center gap-2 rounded-lg py-3
-    text-sm font-semibold text-white w-full
-    ${submitting ? "bg-slate-400" : "bg-[#0E8A4B] hover:bg-[#0A6F3D]"}
-  `}
->
-  {submitting ? "Submitting..." : "Get Best Loan Offers"}
-  <ArrowRight className="w-4 h-4" />
-</button>
-
-
-        </div>
-
-        
-
-      </div>
+    <div className="h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+      <LoanQuickForm
+        eyebrow="Education loan"
+        title="Apply for an education loan"
+        extraLabel="Study location"
+        extraOptions={[{ value: "India", label: "India" }, { value: "Abroad", label: "Abroad" }]}
+        notice={success && success.startsWith("Could") ? success : ""}
+        done={success && !success.startsWith("Could") ? success : ""}
+        busy={submitting}
+        onSubmit={async (values: LoanQuickValues) => {
+          setSubmitting(true);
+          setSuccess(null);
+          try {
+            const res = await fetch(apiUrl("education-loan/apply"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                studentName: values.fullName.trim(),
+                mobile: values.mobile,
+                email: values.email.trim(),
+                course: values.purpose,
+                studyLocation: values.extra,
+                loanAmount: values.loanAmount,
+                city: values.city.trim(),
+              }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.success) throw new Error(data?.message || "Submission failed");
+            setSuccess(data.referenceId || "received");
+          } catch (err) {
+            setSuccess(err instanceof Error ? `Could not submit. ${err.message}` : "Could not submit");
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+      />
     </div>
   </div>
 </section>
@@ -317,13 +250,13 @@ const [submitting, setSubmitting] = useState(false);
             },
             {
               icon: Globe,
-              title: "Compare Banks",
-              desc: "Get best loan offers from multiple lenders",
+              title: "Compare lenders",
+              desc: "A specialist shares options from more than one lender",
             },
             {
               icon: Wallet,
-              title: "Fast Disbursal",
-              desc: "Funds released directly to institution",
+              title: "Lender disburses",
+              desc: "The lender decides when and where the funds are released",
             },
           ].map((c) => (
             <div
@@ -350,7 +283,7 @@ const [submitting, setSubmitting] = useState(false);
         <div className="max-w-4xl mx-auto mt-10 grid md:grid-cols-2 gap-6 px-4">
           {[
             "Personalised guidance from loan experts",
-            "Low interest rates & flexible tenure",
+            "Rate and tenure come from the lender",
             "Collateral & non-collateral options",
             "Support till final disbursal",
           ].map((t) => (
@@ -383,7 +316,7 @@ const [submitting, setSubmitting] = useState(false);
       <section className=" bg-green-50 py-6">
   <div className="max-w-6xl mx-auto px-4">
 
-    <h2 className="text-xl font-bold text-green-800 text-center mb-4">
+    <h2 className="text-xl font-bold text-[#390A5D] text-center mb-4">
       Education Loan – FAQs
     </h2>
 
@@ -404,8 +337,7 @@ const [submitting, setSubmitting] = useState(false);
           Can I get education loan without collateral?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Yes, education loans up to a certain limit are available without
-          collateral depending on bank and student profile.
+          Some lenders offer an unsecured education loan up to their own limit. Others ask for collateral. The lender decides.
         </p>
       </details>
 
@@ -414,8 +346,7 @@ const [submitting, setSubmitting] = useState(false);
           What is the maximum education loan amount?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Loan amount can go up to ₹1.5 crore for overseas studies, subject to
-          bank eligibility and course type.
+          There is no single maximum on this page. The lender sets the amount from the course, the country and your profile.
         </p>
       </details>
 
@@ -424,12 +355,16 @@ const [submitting, setSubmitting] = useState(false);
           When does education loan repayment start?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Repayment usually starts after course completion plus moratorium
-          period, as per bank policy.
+          Repayment and any moratorium follow the lender’s sanction letter.
         </p>
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction education loans. Related pages:{" "}
+      <a className="font-semibold text-[#0E8A4B]" href="/personal-loan">Personal Loan</a>,{" "}
+      <a className="font-semibold text-[#0E8A4B]" href="/expert">Talk to an Expert</a>.
+    </p>
   </div>
 </section>
 

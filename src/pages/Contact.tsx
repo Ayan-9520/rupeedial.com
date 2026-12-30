@@ -125,17 +125,19 @@ if (!consent) {
   {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(form),
+    body: JSON.stringify({
+      name: form.name.trim(),
+      mobile: form.mobile.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+    }),
   }
 );
-    
 
- 
+const data = await res.json().catch(() => null);
 
-const data = await res.json();
-
-if (!res.ok || !data.success) {
-  throw new Error(data.message || "Failed");
+if (!res.ok || !data?.success) {
+  throw new Error(data?.message || "Failed");
 }
 
 setStatusType("success");
@@ -154,9 +156,9 @@ setForm({
 });
 setErrors({});
 
-  } catch {
+  } catch (err) {
     setStatusType("error");
-    setStatusMessage("Something went wrong. Please try again later.");
+    setStatusMessage(err instanceof Error ? err.message : "Something went wrong. Please try again later.");
   } finally {
     setLoading(false);
   }

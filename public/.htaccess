@@ -1,9 +1,19 @@
 Options -MultiViews
+AddType text/plain .txt
+AddType application/xml .xml
+
+<IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteBase /
 
+# Legacy homepage
+RewriteRule ^[Hh]ome/?$ / [R=301,L]
+
+# Real files and folders, including robots.txt, sitemap.xml and the PHP API
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
+# React routes. Missing paths must return the app with HTTP 200, not Hostinger's 404 page.
 RewriteRule ^ index.html [L]
+</IfModule>

@@ -3,15 +3,19 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle,
   ShieldCheck,
-  ArrowRight,
   type LucideIcon,
 } from "lucide-react";
 import type { LoanProductConfig } from "../../data/loanProductPages";
 import { apiUrl, productLoanApplyUrl } from "../../config/api";
+import { LoanQuickForm, type LoanQuickValues } from "../LoanQuickForm";
 import { CRM_API_URL } from "../../data/partnerPlans";
+import { usePageMeta } from "../../hooks/usePageMeta";
+import { loanFigureNote } from "./figureNotes";
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#10662A]";
+  "h-12 w-full rounded-xl border border-[#d8ecdd] bg-white px-4 text-sm text-[#1f1a2e] outline-none focus:border-[#10662A] focus:ring-2 focus:ring-[#10662A]/20";
+const leadLabel = "mb-1.5 block text-[13px] font-semibold text-[#1f1a2e]";
+void leadLabel;
 
 const sectionTitle =
   "text-2xl md:text-3xl font-extrabold text-[#10662A] mb-3 text-center";
@@ -39,26 +43,14 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
     benefits,
     faqs,
     showEmiCalculator = true,
+    documentsNote,
+    whyLine,
+    process,
+    disclosure,
+    related,
   } = config;
 
-  useEffect(() => {
-    document.title = seo.title;
-    let meta = document.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "description");
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute("content", seo.description);
-
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.setAttribute("rel", "canonical");
-      document.head.appendChild(canonical);
-    }
-    canonical.setAttribute("href", `https://rupeedial.com/${slug}`);
-  }, [seo, slug]);
+  usePageMeta(seo.title, seo.description, `/${slug}`);
 
   const emptyForm = useMemo<FormState>(
     () => ({
@@ -81,10 +73,12 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
 
   useEffect(() => {
     setFormState(emptyForm);
+    setLeadPart(1);
   }, [emptyForm]);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [leadPart, setLeadPart] = useState<1 | 2>(1);
 
   const [emiInput, setEmiInput] = useState({
     loanAmount: emi.defaultAmount,
@@ -135,10 +129,14 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
       setErrorMsg("Please enter a valid loan amount");
       return;
     }
+    if (formState.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.email.trim())) {
+      setErrorMsg("Please enter a valid email address");
+      return;
+    }
 
     setSubmitting(true);
 
-    if (import.meta.env.DEV) {
+    if (import.meta.env.VITE_DIRECT_CRM === "1") {
       try {
         const key =
           (import.meta.env.VITE_CRM_PUBLIC_API_KEY as string | undefined) ||
@@ -163,7 +161,10 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
             ? `This number is already with RupeeDial. Reference: ${data.reference_id}`
             : `${form.successMessage} Reference: ${data.reference_id}. A specialist will call. Lender match is not done on this form.`
         );
-        if (!data.duplicate) setFormState(emptyForm);
+        if (!data.duplicate) {
+          setFormState(emptyForm);
+          setLeadPart(1);
+        }
         setTimeout(() => setSuccessMsg(null), 8000);
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : "Something went wrong. Please try again or call our expert.");
@@ -207,6 +208,7 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
               : form.successMessage
           );
           setFormState(emptyForm);
+          setLeadPart(1);
           setTimeout(() => setSuccessMsg(null), 6000);
           return;
         }
@@ -225,6 +227,63 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
     }
   };
 
+  const [quickNote, setQuickNote] = useState("");
+  const [quickDone, setQuickDone] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = async (values: LoanQuickValues) => {
+    setQuickNote("");
+    setQuickBusy(true);
+    const productPayload = {
+      fullName: values.fullName.trim(),
+      mobile: values.mobile,
+      email: values.email.trim(),
+      city: values.city.trim(),
+      loanAmount: values.loanAmount,
+      employmentType: values.employmentType,
+      monthlyIncome: values.income,
+      existingEmi: values.existingEmi,
+      purpose: values.purpose,
+      product: config.productName,
+      source: slug,
+      slug,
+    };
+    try {
+      let lastError = "Submission failed";
+      const endpoints = [productLoanApplyUrl, apiUrl("product-loan/apply")];
+      for (const url of endpoints) {
+        let res: Response;
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(productPayload),
+          });
+        } catch {
+          continue;
+        }
+        if (res.status === 404) continue;
+        const data = await res.json().catch(() => null);
+        if (data?.success === true) {
+          setQuickDone(data.referenceId || data.leadId || "received");
+          return;
+        }
+        lastError = data?.message || lastError;
+        break;
+      }
+      throw new Error(lastError);
+    } catch (err) {
+      setQuickNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
+  void successMsg;
+  void errorMsg;
+  void leadPart;
+  void handleChange;
+  void handleSubmit;
+
   const FeatureIcon = ({ icon: Icon }: { icon: LucideIcon }) => (
     <Icon className="mx-auto mb-3 text-[#10662A] w-8 h-8" />
   );
@@ -232,12 +291,12 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
   return (
     <main className="bg-green-50">
       <section className="bg-[#F5FFF8] border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
-          <div>
-            <span className="inline-block mb-4 bg-green-100 text-[#10662A] px-4 py-1 rounded-full text-sm font-semibold">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-10 px-4 py-10 md:flex-row">
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center rounded-full border border-[#d8efe6] bg-white px-3 py-1 text-xs font-semibold text-[#10662A]">
               {hero.badge}
             </span>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#10662A] mb-4 leading-tight">
+            <h1 className="mb-3 mt-4 text-3xl font-extrabold leading-tight text-[#390A5D] md:text-5xl">
               {hero.title}
             </h1>
             <p className="text-[#390A5D] mb-6 leading-relaxed max-w-lg">
@@ -251,20 +310,23 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-              <span>✔ No hidden charges</span>
-              <span>✔ Soft enquiry only</span>
-              <span>✔ Quick processing</span>
+            <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-[#390A5D]">
+              {(hero.trust?.chips ?? ["✔ No hidden charges", "✔ Soft enquiry only", "✔ Quick processing"]).map((chip) => (
+                <span key={chip}>{chip}</span>
+              ))}
             </div>
-            <ul className="mt-4 space-y-2 text-left text-xs text-slate-500">
+            <ul className="mt-4 space-y-2 text-left text-xs text-[#390A5D]">
               <li className="flex items-start gap-2">
-                🔒 <span>100% Secure — No impact on credit score</span>
+                🔒 <span>{hero.trust?.credit ?? "100% Secure — No impact on credit score"}</span>
               </li>
               <li className="flex items-start gap-2">
                 ⏱️{" "}
                 <span>
-                  Our loan expert will call you within{" "}
-                  <b>24 working hours</b>
+                  {hero.trust?.call ?? (
+                    <>
+                      Our loan expert will call you within <b>24 working hours</b>
+                    </>
+                  )}
                 </span>
               </li>
               <li className="flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed">
@@ -276,119 +338,20 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
                 </span>
               </li>
             </ul>
-            <Link
-              to={`/check-eligibility?product=${encodeURIComponent(config.productName)}`}
-              className="inline-block mt-6 px-5 py-2.5 rounded-lg border border-[#10662A] text-[#10662A] text-sm font-semibold hover:bg-[#10662A] hover:text-white transition"
-            >
-              Check Eligibility Free
-            </Link>
+            <a href="/expert" className="mt-6 inline-flex items-center justify-center rounded-full border border-[#cfe6d6] bg-white px-6 py-3 text-sm font-semibold text-[#10662A]">
+              Talk to Loan Expert
+            </a>
           </div>
 
-          <div className="bg-green-50 rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-7">
-            {errorMsg && (
-              <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                {errorMsg}
-              </div>
-            )}
-            {successMsg && (
-              <div className="mb-3 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700 flex items-center gap-2">
-                <span className="text-sm">✅</span>
-                <span>{successMsg}</span>
-              </div>
-            )}
-            <h3 className="text-lg font-bold text-[#10662A] mb-1">
-              {form.title}
-            </h3>
-            <p className="text-sm text-slate-500 mb-5">{form.subtitle}</p>
-            <div className="grid grid-cols-1 gap-3">
-              {form.showCompanyName !== false && (
-                <input
-                  name="companyName"
-                  placeholder="Company / Business Name"
-                  className={inputClass}
-                  value={formState.companyName}
-                  onChange={handleChange}
-                />
-              )}
-              <input
-                name="fullName"
-                placeholder="Your Name*"
-                className={inputClass}
-                value={formState.fullName}
-                onChange={handleChange}
-              />
-              <input
-                name="email"
-                type="email"
-                placeholder="Email Address"
-                className={inputClass}
-                value={formState.email}
-                onChange={handleChange}
-              />
-              <input
-                name="mobile"
-                placeholder="Mobile Number*"
-                className={inputClass}
-                value={formState.mobile}
-                onChange={handleChange}
-                maxLength={10}
-              />
-              {(form.extraFields ?? []).map((field) =>
-                field.type === "select" ? (
-                  <select
-                    key={field.name}
-                    name={field.name}
-                    className={inputClass}
-                    value={formState[field.name] ?? ""}
-                    onChange={handleChange}
-                  >
-                    <option value="">{field.placeholder}</option>
-                    {(field.options ?? []).map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    key={field.name}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    className={inputClass}
-                    value={formState[field.name] ?? ""}
-                    onChange={handleChange}
-                  />
-                )
-              )}
-              <input
-                name="loanAmount"
-                placeholder={form.loanAmountPlaceholder ?? "Required Amount (₹)*"}
-                className={inputClass}
-                value={formState.loanAmount}
-                onChange={handleChange}
-              />
-              <input
-                name="city"
-                placeholder="City*"
-                className={inputClass}
-                value={formState.city}
-                onChange={handleChange}
-              />
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleSubmit}
-                className={`mt-2 flex items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold text-white transition ${
-                  submitting ? "bg-slate-400" : "bg-[#10662A] hover:bg-[#0e5a25]"
-                }`}
-              >
-                {submitting ? "Submitting..." : form.submitLabel}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <p className="text-xs text-slate-500 text-center mt-2">
-                🔒 100% Secure | No impact on credit score
-              </p>
-            </div>
+          <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+            <LoanQuickForm
+              eyebrow={config.productName}
+              title={form.title}
+              notice={quickNote}
+              done={quickDone}
+              busy={quickBusy}
+              onSubmit={openQuick}
+            />
           </div>
         </div>
       </section>
@@ -416,7 +379,7 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
             </div>
             <div>
               <label className="block mb-1 text-sm font-semibold text-[#390A5D]">
-                Interest Rate (% p.a.)
+                {emi.illustrativeRate ? "Illustrative rate (% p.a.)" : "Interest Rate (% p.a.)"}
               </label>
               <input
                 type="number"
@@ -473,8 +436,9 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
             </div>
           </div>
           <p className="mt-4 text-center text-xs text-slate-500 px-4">
-            EMI shown is indicative. Final terms depend on bank approval & credit
-            profile.
+            {emi.illustrativeRate
+              ? "The rate in this box is an illustration so the calculator can run. It is not a lender quote. The lender sets the rate, the fee and the approval."
+              : "EMI shown is indicative. Final terms depend on bank approval & credit profile."}
           </p>
         </section>
       )}
@@ -507,6 +471,7 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
             </tbody>
           </table>
         </div>
+        <p className="mx-auto mt-4 max-w-4xl px-4 text-xs leading-relaxed text-slate-500">{loanFigureNote}</p>
       </section>
 
       <section className="py-6">
@@ -542,7 +507,8 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
       </section>
 
       <section className="py-6">
-        <h2 className={sectionTitle}>Documents Required</h2>
+        <h2 className={sectionTitle}>{documentsNote ? "Documents a lender may ask for" : "Documents Required"}</h2>
+        {documentsNote ? <p className={`${sectionSub} mt-2 px-4`}>{documentsNote}</p> : null}
         <div className="max-w-4xl mx-auto mt-8 grid md:grid-cols-2 gap-6 px-4 text-sm text-[#390A5D]">
           <ul className="space-y-2 list-disc pl-5">
             {documents.left.map((d) => (
@@ -582,7 +548,7 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
             ✓ Dedicated relationship manager support
           </div>
           <div className="border bg-white rounded-xl p-6 shadow-sm">
-            ✓ Transparent process with faster turnaround
+            {whyLine ?? "✓ Transparent process with faster turnaround"}
           </div>
         </div>
       </section>
@@ -597,6 +563,17 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
           Talk to {config.productName} Expert
         </Link>
       </section>
+
+      {process && process.length > 0 ? (
+        <section className="py-6">
+          <h2 className={sectionTitle}>How an enquiry moves</h2>
+          <ol className="max-w-3xl mx-auto mt-6 space-y-3 px-4 text-sm text-[#390A5D] list-decimal pl-8">
+            {process.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       <section className="pb-10 bg-[#F5FFF8]">
         <div className="max-w-6xl mx-auto px-4">
@@ -616,6 +593,24 @@ const LoanProductPage: React.FC<Props> = ({ config }) => {
               </details>
             ))}
           </div>
+          {disclosure && (
+            <p className="mt-6 text-center text-xs text-slate-600">
+              {disclosure}
+              {related && related.length > 0 && (
+                <>
+                  {" "}
+                  Related pages:{" "}
+                  {related.map((link, i) => (
+                    <span key={link.href}>
+                      {i > 0 && ", "}
+                      <Link className="font-semibold text-[#10662A]" to={link.href}>{link.label}</Link>
+                    </span>
+                  ))}
+                  .
+                </>
+              )}
+            </p>
+          )}
         </div>
       </section>
     </main>

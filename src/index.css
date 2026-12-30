@@ -22,9 +22,41 @@
 }
 
 body {
-  @apply bg-white text-slate-900;
+  @apply bg-white;
+  color: #390a5d;
   margin: 0;
   font-family: var(--font-body);
+}
+
+h1:not([class*="text-white"]),
+h2:not([class*="text-white"]),
+h3:not([class*="text-white"]),
+h4:not([class*="text-white"]),
+h5:not([class*="text-white"]),
+h6:not([class*="text-white"]),
+.text-black,
+.text-slate-900,
+.text-slate-800,
+.text-gray-900,
+.text-gray-800,
+.text-zinc-900,
+.text-neutral-900,
+[class*="text-[#1f1a2e]"],
+[class*="text-[#14281c]"],
+[class*="text-[#1c2430]"],
+[class*="text-[#0f172a]"],
+[class*="text-[#111827]"] {
+  color: #390a5d !important;
+}
+
+footer :is(h1, h2, h3, h4, h5, h6)[class] {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+footer :is(a, p, li):not([class*="0A3F1C"]) {
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-weight: 500;
 }
 
 html,
@@ -78,6 +110,28 @@ img {
 }
 .rd-plan-card:hover {
   transform: translateY(-6px);
+}
+
+@keyframes rdFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.rd-float {
+  animation: rdFloat 5s ease-in-out infinite;
+}
+.rd-float-slow {
+  animation: rdFloat 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-float,
+  .rd-float-slow {
+    animation: none;
+  }
 }
 
 @keyframes rdRise {

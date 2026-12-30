@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CRM_API_URL } from "../data/partnerPlans";
+import { isProHost, partnerPageHref } from "../lib/partnerUrl";
 import { Loader2, MapPin, Search, Star } from "lucide-react";
 
 type DirItem = {
@@ -9,6 +10,9 @@ type DirItem = {
   tagline: string | null;
   city: string;
   state: string | null;
+  pincode?: string | null;
+  designation?: string | null;
+  contact_name?: string | null;
   logo_url: string | null;
   products: string[];
   featured: boolean;
@@ -18,6 +22,7 @@ type DirItem = {
 const PartnersDirectory: React.FC = () => {
   const [items, setItems] = useState<DirItem[]>([]);
   const [q, setQ] = useState("");
+  const [pincode, setPincode] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +36,7 @@ const PartnersDirectory: React.FC = () => {
       try {
         const qs = new URLSearchParams();
         if (q.trim()) qs.set("q", q.trim());
+        if (pincode.trim()) qs.set("pincode", pincode.trim());
         const res = await fetch(`${CRM_API_URL}/api/public/directory/partners?${qs}`);
         if (!res.ok) throw new Error("Directory unavailable");
         const data = (await res.json()) as { items: DirItem[] };
@@ -44,10 +50,22 @@ const PartnersDirectory: React.FC = () => {
       }
     }, 200);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, pincode]);
 
   return (
-    <div className="min-h-[70vh] bg-gradient-to-b from-[#E8F7EC]/80 to-white">
+    <div className="min-h-screen bg-gradient-to-b from-[#E8F7EC]/80 to-white">
+      {isProHost() && (
+        <header className="sticky top-0 z-20 border-b border-[#d8ecdd] bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+            <Link to="/" className="text-sm font-bold tracking-wide text-[#10662A]">
+              RupeeDial
+            </Link>
+            <a href="https://rupeedial.com" className="text-xs font-semibold text-[#5c4d72] hover:text-[#10662A]">
+              rupeedial.com
+            </a>
+          </div>
+        </header>
+      )}
       <div className="max-w-6xl mx-auto px-4 py-12 md:py-16">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#10662A]">Directory</p>
@@ -55,17 +73,26 @@ const PartnersDirectory: React.FC = () => {
             Find a RupeeDial partner
           </h1>
           <p className="text-[#5c4d72] mt-3 text-sm md:text-base">
-            Verified DSA & channel partners near you. Growth+ partners publish a public profile.
+            Approved partners near you. Search by name or pincode.
           </p>
         </div>
 
-        <div className="mt-8 relative max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#5c4d72]" />
+        <div className="mt-8 grid gap-3 sm:grid-cols-[1fr_180px] max-w-2xl">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#5c4d72]" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search name, city, product…"
+              className="w-full rounded-xl border border-[#d8ecdd] bg-white pl-10 pr-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#10662A]/20"
+            />
+          </div>
           <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search firm, city, product…"
-            className="w-full rounded-xl border border-[#d8ecdd] bg-white pl-10 pr-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#10662A]/20"
+            value={pincode}
+            onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            inputMode="numeric"
+            placeholder="Pincode"
+            className="w-full rounded-xl border border-[#d8ecdd] bg-white px-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#10662A]/20"
           />
         </div>
 
@@ -89,8 +116,8 @@ const PartnersDirectory: React.FC = () => {
           <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {items.map((p) => (
               <li key={p.slug}>
-                <Link
-                  to={`/p/${p.slug}`}
+                <a
+                  href={partnerPageHref(p.slug)}
                   className="block h-full rounded-2xl border border-[#d8ecdd] bg-white p-5 hover:border-[#10662A]/40 hover:shadow-md transition-all"
                 >
                   <div className="flex items-start gap-3">
@@ -108,12 +135,14 @@ const PartnersDirectory: React.FC = () => {
                           <Star className="size-3.5 text-amber-500 fill-amber-500 shrink-0" />
                         )}
                       </div>
-                      {p.tagline && (
-                        <p className="text-xs text-[#5c4d72] mt-0.5 line-clamp-2">{p.tagline}</p>
+                      {(p.designation || p.tagline) && (
+                        <p className="text-xs text-[#5c4d72] mt-0.5 line-clamp-2">
+                          {p.designation || p.tagline}
+                        </p>
                       )}
                       <p className="text-xs text-[#5c4d72] mt-2 flex items-center gap-1">
                         <MapPin className="size-3" />
-                        {[p.city, p.state].filter(Boolean).join(", ") || "India"}
+                        {[p.city, p.state, p.pincode].filter(Boolean).join(", ") || "India"}
                       </p>
                     </div>
                   </div>
@@ -129,7 +158,7 @@ const PartnersDirectory: React.FC = () => {
                       ))}
                     </div>
                   )}
-                </Link>
+                </a>
               </li>
             ))}
           </ul>

@@ -146,7 +146,7 @@ export default function PartnerApplyWizard() {
     };
 
     try {
-      if (import.meta.env.DEV) {
+      if (import.meta.env.VITE_DIRECT_CRM === "1") {
         const key =
           (import.meta.env.VITE_CRM_PUBLIC_API_KEY as string | undefined) ||
           "rupeedial-website-key-change-me";
@@ -186,8 +186,8 @@ export default function PartnerApplyWizard() {
         if (docs.aadhaar) formData.append("aadhar", docs.aadhaar);
         if (docs.bank) formData.append("bank", docs.bank);
         const res = await fetch(apiUrl("partner/apply"), { method: "POST", body: formData });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || "Submission failed");
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success || !data?.leadId) throw new Error(data?.message || "Submission failed");
         setLeadId(data.leadId);
       }
     } catch (err) {
@@ -226,12 +226,12 @@ export default function PartnerApplyWizard() {
           After approval you get a login. Training is assigned, then the account is activated.
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Link
-            to="/login"
+          <a
+            href={`${CRM_APP_URL}/auth`}
             className="inline-flex justify-center rounded-xl bg-[#10662A] px-4 py-2.5 text-sm font-semibold text-white"
           >
             Partner login
-          </Link>
+          </a>
           <a
             href={`${CRM_APP_URL}/auth`}
             className="inline-flex justify-center rounded-xl border border-[#10662A] px-4 py-2.5 text-sm font-semibold text-[#10662A]"

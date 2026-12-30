@@ -1,6 +1,10 @@
 // src/pages/CreditCards.tsx
 import React, { useEffect, useRef, useState } from "react";
 import { apiUrl } from "../config/api";
+import { LoanQuickForm, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { cardFigureNote } from "../components/loans/figureNotes";
+import { usePageMeta } from "../hooks/usePageMeta";
 import credit from "../assets/images/creditcard.png";
 
 import sbi from "../assets/images/sbi.png";
@@ -252,6 +256,24 @@ type SubmissionLogEntry = {
   timestamp: string;
 };
 
+function bankFromCard(name: string): string {
+  if (name.includes("SBI")) return "SBI Card";
+  if (name.includes("HDFC")) return "HDFC Bank";
+  if (name.includes("Axis")) return "Axis Bank";
+  if (name.includes("ICICI")) return "ICICI Bank";
+  if (name.includes("IDFC")) return "IDFC FIRST Bank";
+  if (name.includes("American")) return "American Express";
+  return "Other Bank";
+}
+
+function joiningFeeAmount(fee: string): number {
+  if (/free/i.test(fee)) return 0;
+  return Number(fee.replace(/[^\d]/g, "")) || 0;
+}
+
+const FIELD =
+  "mt-1.5 block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#10662A] focus:ring-2 focus:ring-[#10662A]/15";
+
 const BANK_LOGO_MAP: Record<string, string> = {
   "HDFC Bank": hdfc,
   "SBI Card": sbi,
@@ -297,33 +319,11 @@ const SAMPLE_CARDS = [
 ];
 
 const CreditCards: React.FC = () => {
-  useEffect(() => {
-  // Page Title
-  document.title =
-    "Compare Credit Cards Online – Best Cashback & Rewards Cards | RupeeDial";
-
-  // Meta Description
-  let meta = document.querySelector('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-
-  meta.setAttribute(
-    "content",
-    "Compare and apply for credit cards online with RupeeDial. Check eligibility, compare cashback, rewards, fees and benefits from top banks like HDFC, SBI, Axis & ICICI."
+  usePageMeta(
+    "Credit Cards Online – Check Eligibility & Apply | RupeeDial",
+    "Explore credit cards from partner banks. RupeeDial helps you apply. The bank decides the card, the limit and the approval.",
+    "/credit-cards"
   );
-
-  // Canonical
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.setAttribute("rel", "canonical");
-    document.head.appendChild(canonical);
-  }
-  canonical.setAttribute("href", "https://rupeedial.com/credit-cards");
-}, []);
 
   const [form, setForm] = useState<FormState>({
    name: "",
@@ -349,6 +349,9 @@ const CreditCards: React.FC = () => {
   >({});
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [leadId, setLeadId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [cardFilter, setCardFilter] = useState("All");
+  const [focusCard, setFocusCard] = useState<string | null>(null);
 
   const [submitModalOpen, setSubmitModalOpen] = useState<boolean>(false);
   const [submissionLog, setSubmissionLog] = useState<SubmissionLogEntry[]>([]);
@@ -439,79 +442,22 @@ if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
 
 
 
-let generated: Offer[] = [];
-
 const income = Number(form.income || 0);
-const eligibility = Math.min(income * 5, 300000);
-
-// 🟢 NEW USER (NO CARD)
-if (form.hasCard === "no") {
-  generated = [
-    {
-      id: "idfc-1",
-      bank: "IDFC FIRST Bank",
-      card: "IDFC FIRST WOW",
-      preApproved: true,
-      eligibility,
-    },
-    {
-      id: "icici-1",
-      bank: "ICICI Bank",
-      card: "Amazon Pay ICICI",
-      preApproved: eligibility >= 25000,
-      eligibility,
-    },
-    {
-      id: "sbi-1",
-      bank: "SBI Card",
-      card: "SBI SimplyCLICK",
-      preApproved: eligibility >= 30000,
-      eligibility,
-    },
-  ];
-}
-
-// 🟢 EXISTING USER (HAS CARD)
-if (form.hasCard === "yes") {
-  generated = [
-    {
-      id: "hdfc-1",
-      bank: "HDFC Bank",
-      card: "HDFC Millennia",
-      preApproved: eligibility >= 80000,
-      eligibility,
-    },
-    {
-      id: "axis-1",
-      bank: "Axis Bank",
-      card: "Axis Ace",
-      preApproved: eligibility >= 60000,
-      eligibility,
-    },
-  ];
-
-  // 🔥 UPGRADE CARDS
-  generated.push({
-    id: "upgrade-1",
-    bank: "HDFC Bank",
-    card: "HDFC Regalia Gold",
-    preApproved: true,
-    eligibility: Math.round(eligibility * 1.2),
-  });
-}
-      
-
-if (form.hasCard === "yes") {
-
-
-  generated.push({
-    id: "upgrade-2",
-    bank: "Axis Bank",
-    card: "Axis Magnus",
-    preApproved: true,
-    eligibility: Math.round(eligibility * 1.3),
-  });
-}
+const eligibility = Math.min(Math.round(income * 3), 500000);
+const feeCap = form.hasCard === "yes" ? (income >= 100000 ? 60000 : 5000) : income >= 50000 ? 1500 : 499;
+const matched = cards
+  .filter((card) => joiningFeeAmount(card.joiningFee) <= feeCap)
+  .sort((a, b) => joiningFeeAmount(a.joiningFee) - joiningFeeAmount(b.joiningFee))
+  .slice(0, 4);
+const picked = focusCard ? cards.find((card) => card.name === focusCard) : undefined;
+const shortlist = picked && !matched.some((card) => card.id === picked.id) ? [picked, ...matched].slice(0, 5) : matched;
+const generated: Offer[] = shortlist.map((card) => ({
+  id: String(card.id),
+  bank: bankFromCard(card.name),
+  card: card.name,
+  preApproved: joiningFeeAmount(card.joiningFee) === 0 || income >= 40000,
+  eligibility,
+}));
 setOffers(generated);
       const defaultSelection: Record<string, boolean> = {};
       generated.forEach((o) => (defaultSelection[o.id] = !!o.preApproved));
@@ -540,7 +486,7 @@ setOffers(generated);
     e.currentTarget.src = credit;
   };
 
-const submitToBankApiSingle = async (offer: Offer) => {
+const submitApplication = async (chosen: Offer[]) => {
   const formData = new FormData();
 
   formData.append(
@@ -558,49 +504,34 @@ const submitToBankApiSingle = async (offer: Offer) => {
 
   formData.append(
     "selectedBanks",
-    JSON.stringify([
-      {
-        bankName: offer.bank,
-        cardName: offer.card,
-      },
-    ])
+    JSON.stringify(chosen.map((offer) => ({ bankName: offer.bank, cardName: offer.card })))
   );
 
-  const res = await fetch(
-    apiUrl("credit-card/apply"),
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
-
-if (!res.ok) {
-  const errorText = await res.text();
-  throw new Error(errorText || "API failed");
-}
-
- const text = await res.text();
-
-let data;
-try {
-  data = JSON.parse(text);
-} catch {
-  throw new Error("Invalid server response");
-}
-
-return data;
+  const res = await fetch(apiUrl("credit-card/apply"), { method: "POST", body: formData });
+  const text = await res.text();
+  let data: { success?: boolean; leadId?: string; message?: string } | null = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    throw new Error("Server returned an invalid response. Please try again.");
+  }
+  if (!res.ok || !data?.success || !data.leadId) {
+    throw new Error(data?.message || "Could not submit. Please try again.");
+  }
+  return data;
 };
 
-const submitSelectedOffers = async (): Promise<void> => {
+const submitSelectedOffers = async (onlyId?: string): Promise<void> => {
   if (!offers) return;
   if (isSubmitting) return;
 
-  const selected = offers.filter(o => selectedOfferIds[o.id]);
+  const selected = onlyId ? offers.filter((o) => o.id === onlyId) : offers.filter((o) => selectedOfferIds[o.id]);
 
   if (selected.length === 0) {
-    alert("Please select at least one offer");
+    setNotice("Select at least one card before submitting.");
     return;
   }
+  setNotice(null);
 
   setSubmitModalOpen(false);
   setIsSubmitting(true);
@@ -611,11 +542,8 @@ const submitSelectedOffers = async (): Promise<void> => {
   setSubmissionStatuses(pending);
 
   try {
-    const responses = await Promise.all(
-      selected.map((o) => submitToBankApiSingle(o))
-    );
-
-    setLeadId(responses[0]?.leadId || null);
+    const response = await submitApplication(selected);
+    setLeadId(response.leadId || null);
 
     const successStatuses: Record<string, SubmissionState> = {};
     selected.forEach((o) => {
@@ -624,11 +552,10 @@ const submitSelectedOffers = async (): Promise<void> => {
 
     setSubmissionStatuses(successStatuses);
 
-    setTimeout(() => setStep(5), 1500);
-    setTimeout(() => (window.location.href = "/"), 5000);
+    setTimeout(() => setStep(5), 800);
 
   } catch (err: any) {
-    alert(err.message || "Something went wrong");
+    setNotice(err?.message || "Could not submit. Please try again.");
 
     const errorStatuses: Record<string, SubmissionState> = {};
     selected.forEach(o => (errorStatuses[o.id] = "ERROR"));
@@ -658,6 +585,9 @@ const submitSelectedOffers = async (): Promise<void> => {
     setSelectedOfferIds({});
     setSubmissionStatuses({});
     setSubmissionLog([]);
+    setLeadId(null);
+    setNotice(null);
+    setFocusCard(null);
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -665,67 +595,73 @@ const submitSelectedOffers = async (): Promise<void> => {
     onProceed();
   };
 
+  const [ccNote, setCcNote] = useState("");
+  const [ccDone, setCcDone] = useState("");
+  const [ccBusy, setCcBusy] = useState(false);
+  const submitCard = async (values: LoanQuickValues) => {
+    setCcNote("");
+    setCcBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append("cardDetails", JSON.stringify({
+        name: values.fullName.trim(),
+        mobile: values.mobile,
+        email: values.email.trim(),
+        income: values.income,
+        city: values.city.trim(),
+        employmentType: values.employmentType,
+      }));
+      formData.append("selectedBanks", JSON.stringify([{ bankName: "To be matched", cardName: "To be matched" }]));
+      const res = await fetch(apiUrl("credit-card/apply"), { method: "POST", body: formData });
+      const text = await res.text();
+      let json: { success?: boolean; leadId?: string; message?: string } | null = null;
+      try { json = text ? JSON.parse(text) : null; } catch { throw new Error("Server returned an invalid response"); }
+      if (!res.ok || !json || json.success === false) throw new Error(json?.message || "Could not submit");
+      setCcDone(json.leadId || "received");
+    } catch (err) {
+      setCcNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setCcBusy(false);
+    }
+  };
+
   return (
-    <main className="min-h-screen bg-green-50 pb-6 sm:pb-8 text-slate-900 overflow-x-hidden">
+    <main className="min-h-screen bg-[#f4faf6] pb-10 text-slate-900 overflow-x-hidden">
       {/* HERO */}
-      <section className="max-w-7xl mx-auto px-4 pt-10 ">
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center p-8 md:p-12">
-            <div>
-              <p className="inline-flex items-center gap-3 text-sm font-medium text-green-700 mb-4">
-                <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full">
-                  Pre-approved Offers
-                </span>
-                <span className="text-slate-500">
-                  Instant check — no hard pull
-                </span>
-              </p>
-
-              <h1 className="text-3xl md:text-4xl font-extrabold text-[#0b5c0b] mb-4">
-                Credit Cards Online{" "}
-                <span className="text-[#390A5D]">Compare Cashback, Rewards & </span> Best Offers
-              </h1>
-
-              <p className="text-slate-600 max-w-xl leading-relaxed">
-                Fill one simple form and get matched to multiple cards from top
-                banks. See pre-qualified offers before you apply — quick, secure
-                and transparent.
-              </p>
-
-              <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <button
-                  type="button"
-                  className="bg-[#0b5c0b] hover:bg-[#084f08] text-white px-5 py-3 rounded-md shadow"
-                  onClick={() =>
-                    document
-                      .getElementById("eligibility-card")
-                      ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      })
-                  }
-                >
-                  Check Eligibility
-                </button>
-
-                <button
-                  type="button"
-                  className="bg-white border border-green-800 text-[#0b5c0b] px-4 py-3 rounded-md"
-                  onClick={() =>
-                    document
-                      .getElementById("cards-section")
-                      ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      })
-                  }
-                >
-                  View Cards
-                </button>
-              </div>
+      <section className="border-b border-slate-100 bg-[#F5FFF8]">
+        <div className="mx-auto max-w-6xl px-4 py-10">
+          <div className="flex flex-col items-start gap-10 md:flex-row">
+            <div className="min-w-0 flex-1">
+              <LoanHeroCopy
+                badge="Credit Card"
+                title="Credit Cards Online – Compare & Apply"
+                description="One form for cards from partner banks. This page does not check your credit score."
+                points={[
+                  "Cards from leading banks",
+                  "Salaried and self-employed applicants",
+                  "The bank sets the limit after its own check",
+                  "A specialist calls with the card options",
+                ]}
+                chips={["The bank sets the fee", "The bank decides any credit check", "Approval time is not fixed"]}
+                notes={{
+                  credit: "The bank decides whether its credit check affects your score.",
+                  call: "A specialist calls after you apply. The time is not fixed.",
+                }}
+                context={cardFigureNote}
+              />
             </div>
 
-        <div className="relative group flex justify-center">
+        <div className="h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+          <LoanQuickForm
+            eyebrow="Credit card"
+            title="Apply for a credit card"
+            notice={ccNote}
+            done={ccDone}
+            busy={ccBusy}
+            onSubmit={submitCard}
+          />
+        </div>
+        {false && <div className="relative group flex justify-center">
   {/* Glow / Shadow Layer */}
   <div
     className="
@@ -752,7 +688,7 @@ const submitSelectedOffers = async (): Promise<void> => {
       group-hover:scale-105
     "
   />
-</div>
+</div>}
 </div>
 </div>
         
@@ -761,24 +697,24 @@ const submitSelectedOffers = async (): Promise<void> => {
       {/* Eligibility card */}
       <section
         id="eligibility-card"
-        className="max-w-3xl mx-auto pb-4 px-4 mt-10 -mt-10"
+        className="mx-auto mt-8 hidden max-w-3xl px-4"
       >
-        <article className="bg-white rounded-xl  p-6 md:p-8">
+        <article className="rounded-[1.6rem] border border-[#d8ecdd] bg-white p-6 shadow-[0_16px_40px_rgba(16,102,42,0.06)] md:p-8">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-lg font-bold text-[#0b5c0b]">
-                Quick Eligibility Check
+              <h2 className="text-lg font-bold text-[#1f1a2e]">
+                Quick eligibility check
               </h2>
               <p className="text-sm text-slate-600">
                 Complete 2 simple steps — instant results
               </p>
             </div>
-            <div className="text-sm text-slate-500">Step {step} of 4</div>
+            <div className="text-sm text-slate-500">Step {Math.min(step, 4)} of 4</div>
           </div>
 
           <div className="w-full bg-slate-100 h-3 rounded-full mb-6">
             <div
-              className="h-3 rounded-full bg-[#390A5D]"
+              className="h-3 rounded-full bg-[#10662A]"
               style={{
                 width:
                   step === 1 ? "25%" : step === 2 ? "50%" : step === 3
@@ -804,9 +740,7 @@ const submitSelectedOffers = async (): Promise<void> => {
                         id="name"
                         value={form.name}
                         onChange={(e) => update("name", e.target.value)}
-                      className={`mt-2 block w-full border rounded-md px-3 py-2 
-${errors.name ? "border-red-500" : "border-gray-300"} 
-focus:outline-none focus:ring-2 focus:ring-sky-200`}
+                      className={`${FIELD} ${errors.name ? "border-red-500" : "border-[#d8ecdd]"}`}
                         placeholder="As on ID"
                       />
                       {errors.name && (
@@ -831,9 +765,7 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
   update("mobile", val);
 }}
 maxLength={10}
-                       className={`mt-2 block w-full border rounded-md px-3 py-2 
-${errors.mobile ? "border-red-500" : "border-gray-300"} 
-focus:outline-none focus:ring-2 focus:ring-sky-200`}
+                       className={`${FIELD} ${errors.mobile ? "border-red-500" : "border-[#d8ecdd]"}`}
                         placeholder="10-digit mobile"
                         inputMode="numeric"
                       />
@@ -856,9 +788,7 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
                         type="email"
                         value={form.email}
                         onChange={(e) => update("email", e.target.value.toLowerCase())}
-                       className={`mt-2 block w-full border rounded-md px-3 py-2 
-${errors.email ? "border-red-500" : "border-gray-300"} 
-focus:outline-none focus:ring-2 focus:ring-sky-200`}
+                       className={`${FIELD} ${errors.email ? "border-red-500" : "border-[#d8ecdd]"}`}
                         placeholder="name@example.com"
                       />
                       {errors.email && (
@@ -872,8 +802,7 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
   <input
     value={form.pan || ""}
     onChange={(e) => update("pan" as any, e.target.value.toUpperCase())}
-  className={`mt-2 w-full border px-3 py-2 rounded-md 
-${errors.pan ? "border-red-500" : "border-gray-300"}`}
+  className={`${FIELD} ${errors.pan ? "border-red-500" : "border-[#d8ecdd]"}`}
   placeholder="ABCDE1234F (PAN)"
   required
   />
@@ -889,12 +818,13 @@ ${errors.pan ? "border-red-500" : "border-gray-300"}`}
   <select
     value={form.hasCard || ""}
     onChange={(e) => update("hasCard", e.target.value as "yes" | "no")}
-    className="mt-2 w-full border px-3 py-2 rounded-md"
+    className={`${FIELD} ${errors.hasCard ? "border-red-500" : "border-[#d8ecdd]"}`}
   >
     <option value="">Select</option>
-    <option value="yes">Yes</option>
-    <option value="no">No</option>
+    <option value="yes">Yes, I already have one</option>
+    <option value="no">No, this is my first card</option>
   </select>
+  {errors.hasCard && <p className="mt-1 text-xs text-red-600">{errors.hasCard}</p>}
 </div>
                     <div>
                       <label
@@ -908,9 +838,7 @@ ${errors.pan ? "border-red-500" : "border-gray-300"}`}
                         type="date"
                         value={form.dob}
                         onChange={(e) => update("dob", e.target.value)}
-                        className={`mt-2 block w-full border rounded-md px-3 py-2 
-${errors.dob ? "border-red-500" : "border-gray-300"} 
-focus:outline-none focus:ring-2 focus:ring-sky-200`}
+                        className={`${FIELD} ${errors.dob ? "border-red-500" : "border-[#d8ecdd]"}`}
                       />
                       {errors.dob && (
                         <p className="mt-1 text-xs text-red-600">
@@ -937,9 +865,7 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
   const val = e.target.value.replace(/\D/g, "");
   update("income", val === "" ? "" : Number(val));
 }}
-                        className={`mt-2 block w-full border rounded-md px-3 py-2 
-${errors.income ? "border-red-500" : "border-gray-300"} 
-focus:outline-none focus:ring-2 focus:ring-sky-200`}
+                        className={`${FIELD} ${errors.income ? "border-red-500" : "border-[#d8ecdd]"}`}
                         inputMode="numeric"
                         placeholder="e.g. 45000"
                       />
@@ -962,10 +888,10 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
                             key={g}
                             type="button"
                             onClick={() => update("gender", g)}
-                            className={`px-3 py-2 border rounded-md ${
+                            className={`rounded-full border px-4 py-2 text-sm ${
                               form.gender === g
-                                ? "bg-green-50 border-green-300"
-                                : ""
+                                ? "border-[#10662A] bg-[#E8F7EC] font-semibold text-[#10662A]"
+                                : "border-[#d8ecdd]"
                             }`}
                           >
                             {g}
@@ -1005,21 +931,11 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
 
     if (selectedCard) {
 
-      const getBankFromCard = (name: string) => {
-        if (name.includes("SBI")) return "SBI Card";
-        if (name.includes("HDFC")) return "HDFC Bank";
-        if (name.includes("Axis")) return "Axis Bank";
-        if (name.includes("ICICI")) return "ICICI Bank";
-        if (name.includes("IDFC")) return "IDFC FIRST Bank";
-        if (name.includes("American")) return "American Express";
-        return "Other Bank";
-      };
-
       const newId = "manual-" + Date.now();
 
     setOffers(prev => {
  const exists = prev?.some(
-  p => p.card === selectedCard.name && p.bank === getBankFromCard(selectedCard.name)
+  p => p.card === selectedCard.name && p.bank === bankFromCard(selectedCard.name)
 );
   if (exists) return prev;
 
@@ -1027,10 +943,10 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
     ...(prev || []),
     {
       id: newId,
-      bank: getBankFromCard(selectedCard.name),
+      bank: bankFromCard(selectedCard.name),
       card: selectedCard.name,
       preApproved: true,
-      eligibility: Math.min(Number(form.income || 0) * 5, 300000)
+      eligibility: Math.min(Math.round(Number(form.income || 0) * 3), 500000)
     }
   ];
 });
@@ -1089,17 +1005,13 @@ focus:outline-none focus:ring-2 focus:ring-sky-200`}
                           />
                         </label>
                         <button
-                          className="px-3 py-2 rounded-md bg-[#0b5c0b] text-white"
-                       onClick={() => {
-  setSelectedOfferIds(prev => ({
-    ...prev,
-    [o.id]: true
-  }));
-
-  setTimeout(() => {
-    submitSelectedOffers();
-  }, 100);
-}}
+                          type="button"
+                          className="rounded-full bg-[#10662A] px-4 py-2 text-sm font-semibold text-white"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            setSelectedOfferIds({ [o.id]: true });
+                            void submitSelectedOffers(o.id);
+                          }}
                         >
                           Apply to this bank
                         </button>
@@ -1187,12 +1099,14 @@ disabled={isSubmitting}
 
                 <div className="mt-4 flex gap-3">
                   <button
+                    type="button"
                     onClick={() => setStep(3)}
                     className="px-4 py-2 border rounded-md"
                   >
                     Back to offers
                   </button>
                   <button
+                    type="button"
                     onClick={() => resetFlow()}
                     className="ml-auto px-4 py-2 rounded-md bg-[#0b5c0b] text-white"
                   >
@@ -1235,12 +1149,13 @@ disabled={isSubmitting}
 )}
 
 
-    <p className="text-sm text-slate-500">
-      Redirecting to home page...
-    </p>
+    <button type="button" onClick={resetFlow} className="mt-5 rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white">
+      Check another card
+    </button>
   </div>
 )}
 
+            {notice && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{notice}</p>}
             <div className="mt-6 flex items-center gap-3">
               {step > 1 && step < 3 && (
                 <button
@@ -1256,8 +1171,8 @@ disabled={isSubmitting}
                <button
   type="submit"
   disabled={isSubmitting}
-  className={`ml-auto px-6 py-3 rounded-md text-white shadow 
-  ${isSubmitting ? "bg-gray-400" : "bg-[#0b5c0b]"}`}
+  className={`ml-auto rounded-full px-6 py-3 text-sm font-semibold text-white shadow 
+  ${isSubmitting ? "bg-gray-400" : "bg-[#10662A]"}`}
 >
                   {step === 1 ? "Proceed" : "Show Offers"}
                 </button>
@@ -1267,17 +1182,32 @@ disabled={isSubmitting}
         </article>
       </section>
 
-    <section className="bg-green-50 min-h-screen py-4">
+    <section id="cards-section" className="py-8">
       <div className="max-w-7xl mx-auto px-4">
-        <h2 className="text-2xl font-bold mb-6">
-  All Credit Cards in India
-</h2>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#10662A]">Compare</p>
+            <h2 className="text-2xl font-bold text-[#1f1a2e]">Cards from top banks</h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["All", "Cashback", "Rewards", "Travel", "Lifestyle", "Students", "Premium"].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setCardFilter(chip)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${cardFilter === chip ? "bg-[#10662A] text-white" : "border border-[#d8ecdd] bg-white text-[#1f1a2e]"}`}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <div className="space-y-4">
-          {cards.map((card) => (
+        <div className="space-y-3">
+          {cards.filter((card) => cardFilter === "All" || card.type === cardFilter || card.bestFor === cardFilter || (cardFilter === "Rewards" && card.bestFor.toLowerCase().includes("reward"))).map((card) => (
             <div
               key={card.id}
-              className="bg-white rounded-xl shadow p-4 md:p-6 flex flex-col md:flex-row items-start md:items-center gap-4"
+              className="flex flex-col items-start gap-4 rounded-2xl border border-[#d8ecdd] bg-white p-4 shadow-[0_8px_24px_rgba(16,102,42,0.04)] md:flex-row md:items-center md:p-5"
             >
               {/* IMAGE */}
               <div className="w-full md:w-1/6 text-center">
@@ -1301,7 +1231,7 @@ disabled={isSubmitting}
                     {card.type}
                   </span>
                   <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                    Best for {card.bestFor}
+                    Often used for {card.bestFor}
                   </span>
                 </div>
 
@@ -1330,17 +1260,11 @@ disabled={isSubmitting}
                 <button
   type="button"
   onClick={() => {
+  setFocusCard(card.name);
   setStep(1);
-  setForm(prev => ({
-    ...prev,
-    hasCard: "no"
-  }));
-
-  document
-    .getElementById("eligibility-card")
-    ?.scrollIntoView({ behavior: "smooth" });
+  document.getElementById("eligibility-card")?.scrollIntoView({ behavior: "smooth" });
 }}
-  className="w-full md:w-auto inline-block bg-[#0b5c0b] text-white px-4 py-2 rounded-md"
+  className="inline-block w-full rounded-full bg-[#10662A] px-5 py-2.5 text-sm font-semibold text-white md:w-auto"
 >
   Apply Now
 </button>
@@ -1351,11 +1275,7 @@ disabled={isSubmitting}
         </div>
       </div>
     </section>
-      {/* Cards showcase */}
-      <section
-        id="cards-section"
-        className="max-w-7xl mx-auto px-4 py-12"
-      >
+      <section className="mx-auto hidden max-w-7xl px-4 py-12">
         <h3 className="text-2xl font-bold text-[#0b5c0b] mb-6 text-center">
           Popular Cards — Compare Benefits
         </h3>
@@ -1629,8 +1549,7 @@ disabled={isSubmitting}
           Does credit card application affect credit score?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Checking eligibility is usually a soft enquiry and does not impact
-          your credit score. Final application may involve a hard check.
+          The bank decides whether its check is a soft or a hard enquiry. Ask the bank before you consent to a credit check.
         </p>
       </details>
 
@@ -1649,12 +1568,16 @@ disabled={isSubmitting}
           How long does credit card approval take?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Credit card approval usually takes 1–7 working days depending on bank
-          verification.
+          Credit card approval time is set by the bank. This page does not promise a number of days.
         </p>
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It does not issue credit cards. The bank decides the card, the fee and the limit. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/personal-loan">Personal Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/check-eligibility">Check Eligibility</a>.
+    </p>
   </div>
 </section>
 

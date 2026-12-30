@@ -1,7 +1,9 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { apiUrl } from "../config/api";
 
-import lap from "../assets/images/lap.png";
+import { LoanQuickForm, submitQuickLead, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -296,6 +298,11 @@ const getDays = (text: string) => {
 };
 const LapLoanPage: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
+  usePageMeta(
+    "Loan Against Property Online – Check Eligibility & Apply | RupeeDial",
+    "Explore a loan against residential or commercial property. RupeeDial helps you apply. The lender decides the share of property value, the rate and the approval.",
+    "/lap-loan"
+  );
   useEffect(() => {
   if (showFilters) {
     document.body.style.overflow = "hidden";
@@ -303,35 +310,11 @@ const LapLoanPage: React.FC = () => {
     document.body.style.overflow = "auto";
   }
 }, [showFilters]);
-  useEffect(() => {
-  document.title =
-    "Loan Against Property Eligibility & Interest Rates | RupeeDial";
 
-  const setMeta = (name: string, content: string) => {
-    let tag = document.querySelector(`meta[name="${name}"]`);
-    if (!tag) {
-      tag = document.createElement("meta");
-      tag.setAttribute("name", name);
-      document.head.appendChild(tag);
-    }
-    tag.setAttribute("content", content);
-  };
-
-  setMeta(
-    "description",
-    "Check Loan Against Property eligibility online. Compare LAP interest rates from top banks & NBFCs. Get up to 70% of property value with RupeeDial."
-  );
-
-  let canonical = document.querySelector("link[rel='canonical']");
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.setAttribute("rel", "canonical");
-    document.head.appendChild(canonical);
-  }
-  canonical.setAttribute("href", "https://rupeedial.com/loan-against-property");
-}, []);
 
   const [step, setStep] = useState<Step>(1);
+  const [lapPart, setLapPart] = useState<1 | 2 | 3>(1);
+  const [docMode, setDocMode] = useState<"later" | "now">("later");
   const [sortBy, setSortBy] = useState<"interest" | "emi" | "processing">("interest");
   const [loadingEligibility, setLoadingEligibility] = useState(false);
 
@@ -644,6 +627,31 @@ if (loanAmountNum > maxLoan) {
     return Object.keys(newErrors).length === 0;
   };
 
+  const continueLap = (target: 2 | 3) => {
+    const next: Record<string, string> = {};
+    if (lapPart === 1) {
+      const propertyValueNum = Number(form.propertyValue || 0);
+      if (!form.propertyValue || propertyValueNum < 1000000) next.propertyValue = "Minimum property value must be ₹10,00,000";
+      const loanAmountNum = Number(form.loanAmount || 0);
+      if (!loanAmountNum) next.loanAmount = "Please enter required loan amount";
+      else if (maxLoan > 0 && loanAmountNum > maxLoan) next.loanAmount = `Max eligible is ₹${maxLoan.toLocaleString("en-IN")}`;
+      if (!form.city) next.city = "Please select your city";
+    }
+    if (lapPart === 2) {
+      if (!form.fullName.trim()) next.fullName = "Please enter your full name";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = "Please enter a valid email address";
+      if (!/^[6-9]\d{9}$/.test(form.mobile)) next.mobile = "Please enter a valid 10-digit mobile number";
+      if (!form.purpose) next.purpose = "Please select purpose of loan";
+      if (form.aadhaar && !/^\d{12}$/.test(form.aadhaar)) next.aadhaar = "Aadhaar must be 12 digits";
+      if (form.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(form.pan)) next.pan = "Please enter a valid PAN (e.g. ABCDE1234F)";
+    }
+    setErrors(next);
+    if (Object.keys(next).length === 0) {
+      setLapPart(target);
+      document.getElementById("pl-wizard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   const handleCheckEligibility = () => {
     // reset old decline message
 
@@ -659,7 +667,7 @@ if (loanAmountNum > maxLoan) {
       const amount = loanAmountNum;
       if (amount > maxLoan && maxLoan > 0) {
         alert(
-          `Based on your entered property value, your approximate home loan eligibility is ₹${maxLoan.toLocaleString("en-IN")}
+          `Based on your entered property value, your approximate loan against property eligibility is ₹${maxLoan.toLocaleString("en-IN")}
 .\n\nYou have entered a higher loan amount of ₹${amount.toLocaleString(
             "en-IN"
           )}.\n\nPlease reduce the loan amount within your indicative eligibility and try again.`
@@ -694,6 +702,8 @@ if (loanAmountNum > maxLoan) {
     };
 
     setLoanDetails(details);
+    setSelectedBanks([]);
+    setCanProceed(false);
     setStep(2);
     setLoadingEligibility(true);
     setCanProceed(false);
@@ -701,6 +711,36 @@ if (loanAmountNum > maxLoan) {
     setTimeout(() => {
       setLoadingEligibility(false);
     }, 1500);
+  };
+
+  const [quickNote, setQuickNote] = useState("");
+  const [quickDone, setQuickDone] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = async (values: LoanQuickValues) => {
+    setQuickNote("");
+    setQuickBusy(true);
+    try {
+      const income = Number(values.income || 0);
+      const loanAmountNum = Number(values.loanAmount || 0);
+      const leadId = await submitQuickLead("lap-loan/apply", {
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        mobile: values.mobile,
+        loanAmount: loanAmountNum,
+        propertyValue: loanAmountNum,
+        city: values.city.trim(),
+        employmentType: values.employmentType,
+        formMonthlyIncome: income,
+        monthlyIncome: income,
+        existingEmi: Number(values.existingEmi || 0),
+        purpose: values.purpose || values.extra,
+      });
+      setQuickDone(leadId);
+    } catch (err) {
+      setQuickNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuickBusy(false);
+    }
   };
 
   const handlePrev = () => {
@@ -734,16 +774,6 @@ const handleSelectOffer = (offer: Offer) => {
 };
 
 
-
-  // generate a client-side lead id: RF-PL-YYYYMMDD-XXXXXX
-  const generateClientLeadId = (): string => {
-    const now = new Date();
-    const y = now.getFullYear().toString();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    const rand = Math.floor(100000 + Math.random() * 900000);
-    return `RF-PL-${y}${m}${d}-${rand}`;
-  };
 
   const handleSubmitApplication = async (): Promise<void> => {
     if (!agreeAppTerms) {
@@ -782,10 +812,12 @@ formData.append(
      
 
       // Files
+    if (docMode === "now") {
     uploaded.kyc.forEach((file) => formData.append("kyc[]", file));
 uploaded.incomeProof.forEach((file) => formData.append("incomeProof[]", file));
 uploaded.bankStatement.forEach((file) => formData.append("bankStatement[]", file));
 uploaded.other.forEach((file) => formData.append("other[]", file));
+    }
 
       const res = await fetch(
   apiUrl("lap-loan/apply"),
@@ -804,20 +836,14 @@ uploaded.other.forEach((file) => formData.append("other[]", file));
         json = raw ? (JSON.parse(raw) as BackendResponse) : null;
       } catch {
         // Agar JSON parse fail ho, to raw text show karo
-        throw new Error(
-          `Server sent invalid JSON. Status: ${res.status}. Body: ${raw}`
-        );
+        throw new Error("Server returned an invalid response. Please try again.");
       }
 
-      console.log("API Response:", json);
-
-      if (!res.ok || !json || json.success === false) {
+      if (!res.ok || !json || json.success === false || !json.leadId) {
         throw new Error(json?.message || "Something went wrong");
       }
 
-      // Success – backend leadId ya client-side fallback
-      const finalLeadId = json.leadId || generateClientLeadId();
-      setLeadId(finalLeadId);
+      setLeadId(json.leadId);
 
       setStep(4);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -905,69 +931,37 @@ We will assist you throughout your loan journey!
     <div className="w-full">
       {/* HERO SECTION – PERSONAL LOAN */}
       <section className="w-full bg-[#F5FFF8] border-b border-emerald-50">
-        <div className="mx-auto flex max-w-6xl flex-col md:py-6 items-center gap-10 px-4 md:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-8 md:flex-row md:gap-10 md:py-12">
           {/* LEFT */}
-          <div className="flex-1 min-w-[260px]">
-            <div className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#10662A] shadow-sm border border-[#d8efe6]">
-              Home · Loan
-            </div>
-
-            <h1 className="mb-2 text-3xl md:text-4xl font-extrabold text-[#10662A]">
-              Big{" "}
-              <span className="text-[#390A5D]">Requirements</span>
-            </h1>
-            <h2 className="text-base md:text-lg font-semibold text-[#10662A] mb-3">
-             High-Value Loan • Lower Interest • Longer Tenure
-            </h2>
-            <p className="text-sm md:text-base text-[#390A5D] mb-5 leading-relaxed">
-           Use your residential or commercial property to get a high-value loan at attractive interest rates. Ideal for business expansion, education, wedding, Simple process, quick eligibility check and end-to-end support.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const el = document.getElementById("pl-wizard");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="inline-flex items-center justify-center rounded-lg bg-[#10662A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition"
-              >
-                Check LAP Eligibility
-              </button>
-              <a
-                href="/expert"
-                className="inline-flex items-center justify-center rounded-lg border border-[#10662A] bg-white px-5 py-3 text-sm font-semibold text-[#10662A] transition"
-              >
-                Talk to Loan Expert
-              </a>
-            </div>
+          <div className="min-w-0 flex-1">
+            <LoanHeroCopy
+              badge="Loan Against Property"
+              title="Loan Against Property Online – Compare & Apply"
+              description="Raise a higher amount against a residential or commercial property for business, education or a personal need."
+              points={[
+                "Residential and commercial property",
+                "You keep using the property",
+                "Banks and NBFCs on one form",
+                "A specialist calls for the property papers",
+              ]}
+              chips={["The lender sets the rate", "The lender sets the property share", "Call time is not fixed"]}
+              notes={{
+                credit: "A lender decides whether its credit check affects your score.",
+                call: "A specialist calls after you apply. The time is not fixed.",
+              }}
+            />
           </div>
-
-          {/* RIGHT IMAGE */}
-          <div className="flex-1 flex justify-center">
-            <div className="relative">
-             <div className="relative group">
-  <div
-    className="absolute -inset-3 rounded-2xl 
-               opacity-0 
-               group-hover:opacity-100 
-               transition-all duration-300
-               group-hover:shadow-[0_10px_30px_rgba(57,10,93,0.8)]"
-  />
-
-  <img
-    src={lap}
-     alt="Loan Against Property eligibility and interest rates illustration"
-    className="relative 
-               w-full max-w-[260px] sm:max-w-[300px] md:max-w-[340px] h-auto 
-               rounded-xl object-contain
-               transition-transform duration-300
-               group-hover:scale-105"
-  />
-</div>
-
-              </div>
-            
+          <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+            <LoanQuickForm
+              eyebrow="Loan against property"
+              title="Apply for a loan against property"
+              extraLabel="Property"
+              extraOptions={[{ value: "Residential property", label: "Residential property" }, { value: "Commercial property", label: "Commercial property" }]}
+              notice={quickNote}
+              done={quickDone}
+              busy={quickBusy}
+              onSubmit={openQuick}
+            />
           </div>
         </div>
       </section>
@@ -975,11 +969,11 @@ We will assist you throughout your loan journey!
       {/* MAIN CONTENT */}
       <main className="bg-white">
         {/* WIZARD SECTION */}
-        <section id="pl-wizard" className="py-10 md:py-14">
+        <section id="pl-wizard" className="py-8">
           <div className="mx-auto max-w-6xl px-4">
             {/* Step wizard header */}
-            <div className="mb-6 rounded-xl border border-slate-200 bg-[#F5FFF8] p-4 shadow-sm">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs md:text-sm font-semibold text-[#390A5D]">
+            {false && <div className="mb-5 rounded-2xl border border-[#d8ecdd] bg-white p-3 shadow-sm md:p-4">
+              <div className="grid grid-cols-4 gap-2 text-center text-xs font-semibold text-[#390A5D]">
                 {[
                   "Fill Personal Details",
                   "Compare Bank Offers",
@@ -991,23 +985,23 @@ We will assist you throughout your loan journey!
                   const isCompleted = step > stepNumber;
 
                   const base =
-                    "w-40 max-w-full h-12 rounded-lg flex items-center justify-center md:text-xs font-semibold border text-center px-2";
+                    "flex h-11 items-center justify-center gap-2 rounded-lg border px-2 text-center";
                   const active =
-                    "border-[#390A5D] bg-[#390A5D] text-white shadow-sm";
+                    "border-[#390A5D] bg-[#390A5D] text-white";
                   const completed =
                     "border-[#10662A] bg-[#10662A] text-white";
                   const inactive =
-                    "border-slate-200 bg-slate-100 text-[#390A5D]";
+                    "border-slate-200 bg-slate-50 text-[#390A5D]";
 
                   const cls = isCompleted
                     ? `${base} ${completed}`
                     : isActive
-                    ? `${base} ${active}`
-                    : `${base} ${inactive}`;
+                      ? `${base} ${active}`
+                      : `${base} ${inactive}`;
 
                   return (
                     <div key={stepNumber} className={cls}>
-                      <span className="mr-2 flex h-6 w-6 items-center justify-center rounded-full border bg-white/10 text-[11px]">
+                      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] ${isActive || isCompleted ? "bg-white text-[#390A5D]" : "border border-[#d8ecdd] bg-white text-[#390A5D]"}`}>
                         {stepNumber}
                       </span>
                       <span>{title}</span>
@@ -1017,28 +1011,28 @@ We will assist you throughout your loan journey!
               </div>
 
               {/* Progress bar */}
-              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
                   className="h-full rounded-full bg-[#10662A] transition-all"
                   style={{ width: progressWidth }}
                 />
               </div>
-            </div>
+            </div>}
 
-            {/* STEP 1 */}
-            {step === 1 && (
+            {false && step === 1 && null}
+            {false && step === 1 && (
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
                 <div className="mb-4 border-b border-slate-100 pb-4">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[#390A5D] md:text-lg">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#10662A]/10 text-[#10662A] text-xs font-bold">
                       1
                     </span>
-                    Enter Personal &amp; Income Details
+                    Part {lapPart} of 3 · {lapPart === 1 ? "Property and amount" : lapPart === 2 ? "About you" : "Income"}
                   </h2>
                 </div>
 
-                {/* Eligibility + Loan Type */}
-                <div className="mb-6 rounded-xl bg-[#B0E9B2] p-4 md:p-5">
+                {lapPart === 1 && (
+                <div className="mb-6 rounded-2xl border border-[#d8ecdd] bg-[#f4faf6] p-4 md:p-5">
                   <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#390A5D]">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-sm text-[#10662A] text-xs font-bold">
                     LAP
@@ -1075,7 +1069,7 @@ We will assist you throughout your loan journey!
 <input
   type="text"
   className={`${getInputClass("propertyValue")} bg-slate-100`}
-value="70% of Property Value"
+value="Lender decides the share"
   readOnly
 />
 
@@ -1083,7 +1077,7 @@ value="70% of Property Value"
 
 
 <p className="mt-1 text-[11px] text-[#390A5D]">
-  Approx. 70% of property value
+  This form uses an estimate. The lender sets the share of property value.
 </p>
 
                     </div>
@@ -1110,8 +1104,12 @@ value="70% of Property Value"
                   </div>
                 </div>
 
+                )}
+
                 {/* Main form */}
                 <div className="space-y-4">
+                  {lapPart === 2 && (
+                  <>
                   {/* Row: Full Name + Aadhaar */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1246,6 +1244,15 @@ value="70% of Property Value"
                     </div>
                   </div>
 
+                  <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                    <button type="button" className={outlineBtnClass} onClick={() => setLapPart(1)}>Back</button>
+                    <button type="button" className={primaryBtnClass} onClick={() => continueLap(3)}>Continue</button>
+                  </div>
+                  </>
+                  )}
+
+                  {lapPart === 1 && (
+                  <>
                   {/* Row: Loan Amount + City */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1323,6 +1330,14 @@ value="70% of Property Value"
                     </div>
                   </div>
 
+                  <div className="flex justify-end border-t border-[#eef6f0] pt-4">
+                    <button type="button" className={primaryBtnClass} onClick={() => continueLap(2)}>Continue</button>
+                  </div>
+                  </>
+                  )}
+
+                  {lapPart === 3 && (
+                  <>
                   {/* Row: Employment Type + Company Type */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1464,7 +1479,7 @@ value="70% of Property Value"
                         contact me via call / SMS / WhatsApp / email with loan
                         offers. I have read and agree to the{" "}
                         <a
-                          href="#"
+                          href="/privacy-policy"
                           className="text-[#10662A] underline-offset-2"
                         >
                           Privacy Policy
@@ -1489,6 +1504,8 @@ value="70% of Property Value"
                       Check Loan Against Property Eligibility
                     </button>
                   </div>
+                  </>
+                  )}
                 </div>
               </div>
             )}
@@ -1721,7 +1738,7 @@ value="70% of Property Value"
                           <div>
                             Product:{" "}
                             <span className="font-semibold text-[#390A5D]">
-                          
+                              Loan Against Property
                             </span>
                           </div>
                           <div>
@@ -1737,6 +1754,11 @@ value="70% of Property Value"
 
                       {/* Cards */}
                       <div className="space-y-3">
+                     {filteredOffers.length === 0 && (
+                       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                         No lender fits this EMI at the current amount. Go back and lower the loan amount or existing EMIs, or talk to a RupeeDial expert.
+                       </div>
+                     )}
                      {filteredOffers.map((offer) => {
 
   const isSelected = selectedBanks.some((b) => b.id === offer.id);
@@ -1889,7 +1911,7 @@ value="70% of Property Value"
         </div>
         <div className="text-[11px] text-slate-500">
           Interest: {bank.interestRate}% | EMI: ₹{" "}
-          {bank.emi.toLocaleString("en-IN")}
+          {Math.round(bank.emi || calculateEMI(loanDetails.loanAmount, bank.interestRate, 240)).toLocaleString("en-IN")}
         </div>
       </div>
 
@@ -1901,14 +1923,14 @@ value="70% of Property Value"
 </div>
 
                   <p className="mt-1 text-xs text-slate-700">
-                    Loan Amount: ₹{" "}
-                  Interest Rate & EMI will be finalized post sanction.
+                    Loan Amount: ₹ {loanDetails.loanAmount.toLocaleString("en-IN")}. Interest and EMI are indicative until a lender confirms.
 
                   </p>
                 </div>
 
-                {/* Personal & Employment Info */}
-                <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
+                <details className="rounded-2xl border border-[#e3efe6] p-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-[#10662A]">Review property, income and contact</summary>
+                <h3 className="mb-3 mt-4 text-sm font-semibold text-[#390A5D]">
                   Personal &amp; Employment Information
                 </h3>
                 <div className="grid gap-4 md:grid-cols-3">
@@ -2074,12 +2096,16 @@ className={getInputClass("existingEmi")}
                   </div>
                 </div>
 
-              <div className="mt-6">
-  <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
-    Document Upload
-  </h3>
-
-  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              </details>
+              <div className="mt-6 rounded-2xl border border-[#e3efe6] p-4">
+  <h3 className="text-[15px] font-bold text-[#1f1a2e]">Documents</h3>
+  <p className="mt-1 text-xs text-slate-500">Property papers and income proof are usually collected after the call.</p>
+  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+    <button type="button" aria-pressed={docMode === "later"} onClick={() => setDocMode("later")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "later" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Expert collects them</button>
+    <button type="button" aria-pressed={docMode === "now"} onClick={() => setDocMode("now")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "now" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Upload now</button>
+  </div>
+  {docMode === "now" && (
+  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
 
     {/* KYC Documents */}
     <div>
@@ -2199,6 +2225,7 @@ className={getInputClass("existingEmi")}
                     
                   
                   </div>
+                )}
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2232,14 +2259,14 @@ className={getInputClass("existingEmi")}
                       interest rate are at the sole discretion of the bank /
                       NBFC after verification and credit checks. I agree to the{" "}
                       <a
-                        href="#"
+                        href="/terms"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Terms &amp; Conditions
                       </a>{" "}
                       and{" "}
                       <a
-                        href="#"
+                        href="/privacy-policy"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Privacy Policy
@@ -2296,7 +2323,7 @@ className={getInputClass("existingEmi")}
   Loan Against Property
 </span>
 {" "}
-    has been shared 
+    is saved with RupeeDial. A specialist will call you. This form does not send the file to the bank. Preferred lenders: 
   </span>
 
   <div className="mt-2 space-y-1">
@@ -2306,14 +2333,14 @@ className={getInputClass("existingEmi")}
           {bank.bankName}
         </span>
         <span>
-          ₹ {bank.emi.toLocaleString("en-IN")} @ {bank.interestRate}%
+          ₹ {Math.round(bank.emi || calculateEMI(loanDetails.loanAmount, bank.interestRate, 240)).toLocaleString("en-IN")} @ {bank.interestRate}% indicative
         </span>
       </div>
     ))}
   </div>
 
   <div className="mt-2">
-    The bank will contact you directly for verification.
+    Final rate and EMI are confirmed only after verification.
   </div>
 </div>
 
@@ -2368,7 +2395,7 @@ className={getInputClass("existingEmi")}
     <div key={bank.id} className="flex justify-between">
       <span className="font-medium">{bank.bankName}</span>
       <span>
-        ₹ {bank.emi.toLocaleString("en-IN")} @ {bank.interestRate}%
+        ₹ {Math.round(bank.emi || calculateEMI(loanDetails.loanAmount, bank.interestRate, 240)).toLocaleString("en-IN")} @ {bank.interestRate}% indicative
       </span>
     </div>
   ))}
@@ -2485,8 +2512,7 @@ className={getInputClass("existingEmi")}
             leading banks and NBFCs at one place.
           </li>
           <li>
-            <strong>Lower interest & higher eligibility:</strong> Get LAP
-            eligibility up to 70–75% of property value, subject to profile.
+            <strong>Share of property value:</strong> Lenders set their own share of the property value. This page does not promise 70%.
           </li>
           <li>
             <strong>Transparent comparison:</strong> View indicative EMIs,
@@ -2541,7 +2567,7 @@ className={getInputClass("existingEmi")}
         </summary>
         <p className="mt-2 text-xs text-slate-600">
           LAP is a secured loan where you pledge your residential or commercial
-          property to get higher loan amount at lower interest rates.
+          property. The rate and amount are decided by the lender.
         </p>
       </details>
 
@@ -2550,8 +2576,7 @@ className={getInputClass("existingEmi")}
           How much loan can I get against my property?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          You can get up to 50–70% of your property’s market value depending on
-          eligibility and lender policy.
+          The share of market value is set by the lender. It is not a fixed 70% on this page.
         </p>
       </details>
 
@@ -2575,9 +2600,14 @@ className={getInputClass("existingEmi")}
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction a loan against property. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/home-loan">Home Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/business-loan">Business Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/expert">Talk to an Expert</a>.
+    </p>
   </div>
 </section>
-
       </main>
     </div>
   );

@@ -33,6 +33,7 @@ export interface LoanProductConfig {
     bullets: string[];
     ctaTitle: string;
     ctaSubtitle: string;
+    trust?: { chips: string[]; credit: string; call: string };
   };
   form: {
     title: string;
@@ -48,6 +49,8 @@ export interface LoanProductConfig {
     defaultAmount: number;
     defaultRate: number;
     defaultTenureMonths: number;
+    /** When true, the prefilled rate is an illustration, not a lender quote. */
+    illustrativeRate?: boolean;
     minRate: number;
     maxRate: number;
     minTenure: number;
@@ -67,64 +70,47 @@ export interface LoanProductConfig {
   benefits: string[];
   faqs: { q: string; a: string }[];
   showEmiCalculator?: boolean;
+  /** Shown under the document lists. Other pages keep the old heading. */
+  documentsNote?: string;
+  /** Replaces the shared “faster turnaround” line on this page only. */
+  whyLine?: string;
+  process?: string[];
+  disclosure?: string;
+  related?: { href: string; label: string }[];
 }
-
-const msmeRates = (
-  rate: string,
-  tenure: string,
-  fee: string
-): LoanProductConfig["rates"] => ({
-  note: "Indicative rates from partner banks & NBFCs. Final pricing depends on credit profile, business vintage and lender policy.",
-  rows: [
-    { label: "Interest Rate", value: rate },
-    { label: "Loan Tenure", value: tenure },
-    { label: "Processing Fee", value: fee },
-    { label: "Loan Amount", value: "₹1 Lakh – ₹10 Crore (lender dependent)" },
-    { label: "Collateral", value: "Secured / Unsecured options available" },
-  ],
-});
-
-const tradeRates = (
-  rate: string,
-  fee: string
-): LoanProductConfig["rates"] => ({
-  note: "Trade finance charges vary by bank, transaction type, tenor and client relationship. Rates below are indicative.",
-  rows: [
-    { label: "Interest / Margin", value: rate },
-    { label: "Processing / Commitment Fee", value: fee },
-    { label: "Facility Limit", value: "Based on turnover & bank policy" },
-    { label: "Tenor", value: "30 days – 12 months (product specific)" },
-    { label: "Security", value: "Stock, receivables, LC margin or collateral" },
-  ],
-});
 
 export const additionalLoanProducts: LoanProductConfig[] = [
   {
     slug: "working-capital-loan",
     productName: "Working Capital Loan",
     seo: {
-      title: "Working Capital Loan for MSME | CC & OD Limits | RupeeDial",
+      title: "Working Capital Loan Online – Check Eligibility & Apply | RupeeDial",
       description:
-        "Apply for working capital loan to manage inventory, receivables and day-to-day business expenses. Compare CC, OD and term WC limits from top banks.",
+        "Explore working capital finance for stock, receivables and business cash flow. RupeeDial helps you apply. The lender decides the limit and approval.",
     },
     hero: {
-      badge: "MSME Working Capital",
-      title: "Working Capital Loan for Growing Businesses",
+      badge: "Working capital finance",
+      title: "Working Capital Loan for Business Cash Flow",
       description:
-        "Fund day-to-day operations, raw material purchases, salaries and business cycles with flexible working capital facilities from leading banks & NBFCs.",
+        "A working capital loan is short-term finance for stock, receivables and day-to-day bills. It is not a loan for buying the business itself.",
       bullets: [
-        "Cash Credit (CC) & Overdraft (OD) limits",
-        "Fund inventory, debtors & operating expenses",
-        "Renewable limits for established businesses",
-        "Quick eligibility check with expert support",
+        "Stock, debtors and operating bills",
+        "Cash credit, overdraft or a term facility, if a lender offers it",
+        "The limit follows the lender’s reading of your cash flow",
+        "RupeeDial helps you apply. The lender sanctions the limit",
       ],
-      ctaTitle: "Strengthen Your Business Cash Flow",
+      trust: {
+        chips: ["The lender sets the limit", "The lender decides any credit check", "Call time is not fixed"],
+        credit: "A lender decides whether its credit check affects your score.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Talk through a working capital limit",
       ctaSubtitle:
-        "Get the best working capital offers tailored to your turnover and industry.",
+        "A specialist can help you prepare the papers. The lender decides the limit.",
     },
     form: {
       title: "Apply for Working Capital Loan",
-      subtitle: "Share your business details — our MSME expert will call you within 24 hours.",
+      subtitle: "Share your business details. A specialist calls to continue. The time is not fixed.",
       submitLabel: "Get Working Capital Assistance",
       successMessage:
         "Thank you! Our working capital specialist will contact you shortly.",
@@ -148,18 +134,28 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate EMI for term-based working capital facilities.",
+      subtitle: "Use this only for a term-style estimate. The prefilled rate is an illustration, not a working-capital quote.",
       defaultAmount: 2500000,
       defaultRate: 11.5,
+      illustrativeRate: true,
       defaultTenureMonths: 36,
       minRate: 9,
       maxRate: 22,
       minTenure: 12,
       maxTenure: 60,
     },
-    rates: msmeRates("9% – 16% p.a.", "12 – 60 months", "0.5% – 2% of limit"),
+    rates: {
+      note: "This table does not quote a lender. Interest, fee, tenure and limit are on the sanction letter.",
+      rows: [
+        { label: "Interest", value: "Set by the lender on the utilised amount or the facility" },
+        { label: "Tenure", value: "Set by the lender. A revolving limit and a term facility differ" },
+        { label: "Fee", value: "Only if the lender’s offer lists one" },
+        { label: "Limit", value: "Based on the lender’s view of cash flow and security" },
+        { label: "Security", value: "The lender decides whether stock, book debts or other security is required" },
+      ],
+    },
     whatIs: {
-      title: "What is a Working Capital Loan?",
+      title: "What is working capital finance?",
       description:
         "Working capital finance helps businesses manage short-term funding needs without disrupting long-term investments.",
       cards: [
@@ -181,11 +177,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Business operational for minimum 2–3 years (flexible for strong financials)",
-      "Regular GST filings and bank credits",
-      "Positive net worth and acceptable CIBIL / commercial bureau score",
-      "Adequate stock and book debts for CC limits",
-      "Proprietorship, partnership, LLP or private limited entity",
+      "A trading, manufacturing or services business that needs money for stock or bills",
+      "Proprietorship, partnership, LLP or company — the lender names which entities it accepts",
+      "GST and bank statements, where the lender asks for them",
+      "The lender reads vintage, bureau score and security. This page does not set those cut-offs",
     ],
     documents: {
       left: [
@@ -202,52 +197,62 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Flexible CC / OD limits linked to business activity",
-      "Pay interest only on utilized amount",
-      "Helps manage receivables and payables efficiently",
-      "Top-up and enhancement options for growing MSMEs",
-      "Assisted documentation & bank coordination",
+      "Aimed at cash flow, not at buying a premises or a machine",
+      "A revolving limit, when offered, can be drawn and repaid inside the sanctioned cap",
+      "Interest treatment depends on the facility the lender actually offers",
+      "RupeeDial coordinates the enquiry. It does not set or renew the limit",
     ],
     faqs: [
       {
-        q: "What is the difference between CC and OD?",
-        a: "Cash Credit is typically secured against stock and book debts, while Overdraft may be offered against FD, property or business relationship. Both are revolving limits.",
+        q: "How is a working capital loan different from a business expansion loan?",
+        a: "Working capital finance is for stock, receivables and operating bills. An expansion loan is usually a term loan for a planned project. A lender may offer one, the other, or both.",
       },
       {
-        q: "How much working capital can I get?",
-        a: "Limits depend on turnover, profitability, banking conduct and security offered. Many MSMEs get ₹10 lakh to ₹5 crore+.",
+        q: "Who can explore a working capital facility?",
+        a: "A proprietor, partnership, LLP or company can ask. The lender decides whether the business, its banking and its security fit the facility.",
       },
       {
-        q: "Is collateral mandatory?",
-        a: "CC limits usually require primary security (stock/debtors). Some banks offer clean OD or BL limits based on strong financials.",
+        q: "What papers are usually asked for?",
+        a: "KYC, GST if you are registered, bank statements, and a stock or debtor statement when the facility is against those assets. The lender’s list is the one that matters.",
       },
       {
-        q: "How long does approval take?",
-        a: "With complete documents, sanction can take 5–15 working days depending on the lender.",
+        q: "Does RupeeDial promise a 24-hour call or a fixed limit?",
+        a: "No. A specialist follows up, and the time is not fixed. The lender sets the limit and the approval.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction working capital finance.",
+    related: [
+      { href: "/cash-credit", label: "Cash Credit" },
+      { href: "/overdraft", label: "Overdraft" },
+      { href: "/msme-loan", label: "MSME Loan" },
     ],
   },
   {
     slug: "business-loan",
     productName: "Business Loan",
     seo: {
-      title: "Business Loan for MSME & SMEs | Apply Online | RupeeDial",
+      title: "Business Loan Online – Check Eligibility & Apply | RupeeDial",
       description:
-        "Apply for unsecured and secured business loans for expansion, machinery, marketing and working needs. Compare offers from 50+ lenders.",
+        "Explore a business expansion loan, secured or unsecured, for a planned business need. RupeeDial helps you apply. The lender decides the offer.",
     },
     hero: {
-      badge: "MSME & SME Finance",
-      title: "Business Loan for Expansion & Growth",
+      badge: "Business expansion loan",
+      title: "Business Loan for Expansion",
       description:
-        "Get term loans for business expansion, office setup, marketing, technology upgrade and general corporate needs with competitive rates.",
+        "A business loan is usually a term loan for a planned use such as a new outlet, equipment or marketing. It is separate from a working-capital limit for daily bills.",
       bullets: [
-        "Unsecured loans up to ₹50 lakh+ (profile based)",
-        "Secured loans for higher ticket sizes",
-        "Minimal documentation for digital lenders",
-        "Dedicated RupeeDial relationship manager",
+        "Expansion, setup or another stated business purpose",
+        "Secured and unsecured options exist. The lender chooses which to offer",
+        "No amount on this page is a sanctioned limit",
+        "RupeeDial helps you apply. It does not disburse the loan",
       ],
-      ctaTitle: "Scale Your Business with the Right Loan",
-      ctaSubtitle: "Compare business loan offers from banks and NBFCs in one application.",
+      trust: {
+        chips: ["The lender sets the rate", "Secured or unsecured is the lender’s choice", "Call time is not fixed"],
+        credit: "A lender decides whether its credit check affects your score.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Prepare a business loan enquiry",
+      ctaSubtitle: "Tell a specialist the purpose. The lender decides whether an unsecured or a secured loan fits.",
     },
     form: {
       title: "Apply for Business Loan",
@@ -278,16 +283,26 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Plan your monthly EMI before you apply.",
+      subtitle: "The prefilled rate is an illustration for the EMI maths. It is not a business-loan quote.",
       defaultAmount: 3000000,
       defaultRate: 13,
+      illustrativeRate: true,
       defaultTenureMonths: 48,
       minRate: 10,
       maxRate: 24,
       minTenure: 12,
       maxTenure: 84,
     },
-    rates: msmeRates("10.5% – 22% p.a.", "12 – 84 months", "1% – 3% + GST"),
+    rates: {
+      note: "This table does not quote a business loan. Rate, fee, tenure and amount come from the lender.",
+      rows: [
+        { label: "Interest", value: "Set by the lender" },
+        { label: "Tenure", value: "Set by the lender for that purpose" },
+        { label: "Fee", value: "Only if the lender’s offer lists one" },
+        { label: "Amount", value: "Set by the lender from your financials and any security" },
+        { label: "Security", value: "Unsecured or secured — the lender decides" },
+      ],
+    },
     whatIs: {
       title: "What is a Business Loan?",
       description:
@@ -311,11 +326,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Business vintage of 2+ years (1 year for select NBFCs)",
-      "Minimum annual turnover as per lender norms",
-      "Profit-making or acceptable cash flows",
-      "CIBIL score typically 650+ (higher for better rates)",
-      "Valid business registration & GST (where applicable)",
+      "A registered proprietorship, partnership, LLP or company with a stated use for the funds",
+      "Turnover, profit and bureau score are read by the lender. This page does not set a cutoff",
+      "GST is asked for by many lenders. Whether it is required is the lender’s rule",
+      "A co-applicant or security may be asked for. That is not decided here",
     ],
     documents: {
       left: [
@@ -332,57 +346,67 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Collateral-free options for eligible MSMEs",
-      "Balance transfer for high-cost existing loans",
-      "Doorstep collection support via partners",
-      "Prepayment options after lock-in (lender specific)",
-      "End-to-end assistance from application to disbursal",
+      "For a planned expansion or business expense, not for daily stock funding",
+      "You can ask about an unsecured business loan. The lender decides if one is available",
+      "Balance transfer is a separate request. The new lender sets the terms",
+      "RupeeDial stays with the enquiry until the lender takes a decision",
     ],
     faqs: [
       {
-        q: "Can I get a business loan without collateral?",
-        a: "Yes, many banks and NBFCs offer unsecured business loans based on turnover, banking and credit score.",
+        q: "Can I explore an unsecured business loan?",
+        a: "Yes, you can ask. Some lenders offer one from banking and bureau data. Others want security. This page does not promise an unsecured loan.",
       },
       {
-        q: "What loan amount can MSMEs typically get?",
-        a: "From ₹1 lakh up to ₹10 crore+ depending on financials and security.",
+        q: "Is there a fixed business loan amount?",
+        a: "No. There is no ₹50 lakh or ₹10 crore figure on this page. The lender sets the amount.",
       },
       {
-        q: "Can proprietors apply?",
-        a: "Yes, proprietorships, partnerships, LLPs and companies can apply.",
+        q: "Who can apply?",
+        a: "Proprietors, partnerships, LLPs and companies can send an enquiry. The lender decides who it will consider.",
       },
       {
-        q: "Is GST mandatory?",
-        a: "GST is preferred for higher limits but some lenders fund non-GST businesses with strong banking.",
+        q: "How does the application move?",
+        a: "You share the business details, a specialist checks the papers the lender wants, and the lender issues or declines an offer.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction business loans.",
+    related: [
+      { href: "/msme-loan", label: "MSME Loan" },
+      { href: "/working-capital-loan", label: "Working Capital Loan" },
+      { href: "/machinery-loan", label: "Machinery Loan" },
     ],
   },
   {
     slug: "startup-business-loan",
     productName: "Startup Business Loan",
     seo: {
-      title: "Startup Business Loan India | Seed & Growth Funding | RupeeDial",
+      title: "Startup Business Loan Online – Check Eligibility & Apply | RupeeDial",
       description:
-        "Funding for startups and new ventures via bank loans, NBFCs, government schemes and investor-linked credit. Check eligibility on RupeeDial.",
+        "Explore a loan for a new business and other startup funding options a lender may consider. RupeeDial helps you apply. The lender decides.",
     },
     hero: {
-      badge: "Startup & New Venture",
-      title: "Startup Business Loan for Early-Stage Founders",
+      badge: "Loan for a new business",
+      title: "Startup Business Loan for a New Venture",
       description:
-        "Access credit for prototypes, working capital, marketing and initial scale-up through startup-friendly lenders and government-backed schemes.",
+        "A startup business loan is credit for a new or early business. It is not an investment, and RupeeDial does not introduce equity investors on this page.",
       bullets: [
-        "Loans for DPIIT-registered & early-stage startups",
-        "Mudra, CGTMSE and Stand-Up India linked options",
-        "Guidance on pitch, projections & lender fit",
-        "Founder-friendly documentation support",
+        "For a new or early business, not an established working-capital limit",
+        "A lender may look at a plan, founder profile or a scheme",
+        "DPIIT or a scheme is useful only when that lender asks for it",
+        "RupeeDial helps you apply. It does not fund the startup",
       ],
-      ctaTitle: "Fuel Your Startup Journey",
-      ctaSubtitle: "Connect with lenders who understand startup business models.",
+      trust: {
+        chips: ["This is a loan enquiry", "Not equity or investor credit", "Call time is not fixed"],
+        credit: "A lender decides whether its credit check affects your score.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Start a new-business loan enquiry",
+      ctaSubtitle: "Share the stage of the venture. The lender decides whether a loan is possible.",
     },
     form: {
       title: "Apply for Startup Business Loan",
-      subtitle: "Share your startup profile for customized funding options.",
-      submitLabel: "Get Startup Funding Guidance",
+      subtitle: "Share your startup profile. A specialist explains which lender may look at it.",
+      submitLabel: "Get Startup Loan Guidance",
       successMessage:
         "Thank you! Our startup finance advisor will contact you soon.",
       extraFields: [
@@ -405,20 +429,26 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate EMI for startup term loan facilities.",
+      subtitle: "The prefilled rate is an illustration for a term-loan estimate. It is not startup funding terms.",
       defaultAmount: 1500000,
       defaultRate: 12,
+      illustrativeRate: true,
       defaultTenureMonths: 48,
       minRate: 8,
       maxRate: 20,
       minTenure: 12,
       maxTenure: 72,
     },
-    rates: msmeRates(
-      "8% – 18% p.a. (scheme linked)",
-      "12 – 84 months",
-      "Nil – 2% (scheme dependent)"
-    ),
+    rates: {
+      note: "This table does not quote startup funding. A scheme rate, if any, is published by that scheme and confirmed by the lender.",
+      rows: [
+        { label: "Interest", value: "Set by the lender or the scheme it uses" },
+        { label: "Tenure", value: "Set by the lender" },
+        { label: "Fee", value: "Only if the offer or the scheme lists one" },
+        { label: "Amount", value: "Set by the lender from the plan and the profile" },
+        { label: "Security", value: "The lender or the scheme decides" },
+      ],
+    },
     whatIs: {
       title: "What is a Startup Business Loan?",
       description:
@@ -442,11 +472,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Registered business entity or valid startup registration",
-      "Founder KYC and business plan / projections",
-      "DPIIT recognition preferred for certain schemes",
-      "Acceptable personal and business credit history",
-      "Promoter contribution as per scheme (typically 10–25%)",
+      "A founder with a registered entity, or a plan to register one if the lender requires it",
+      "KYC and a short note on what the money is for",
+      "A scheme such as Mudra or CGTMSE is a separate product. It is not automatic with this enquiry",
+      "Any promoter contribution is the scheme’s or the lender’s rule, not a figure set here",
     ],
     documents: {
       left: [
@@ -463,52 +492,62 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Access to collateral-free credit under CGTMSE",
-      "Combination of term loan + working capital",
-      "Support for women & SC/ST founder schemes",
-      "Handholding for first-time entrepreneurs",
-      "Single window to compare multiple funding routes",
+      "Focused on a loan for a new business, not on selling equity",
+      "A specialist can point you to a lender or a named scheme page",
+      "Documents are collected for that lender’s checklist",
+      "RupeeDial does not promise investor-linked credit or a sanction",
     ],
     faqs: [
       {
-        q: "Can a startup get a loan without revenue?",
-        a: "Some schemes and NBFCs fund based on projections, founder profile and collateral/guarantee. Revenue helps secure better terms.",
+        q: "Can a new business apply before it has revenue?",
+        a: "You can send an enquiry. Whether a lender looks at a plan without revenue is that lender’s decision.",
       },
       {
-        q: "Is DPIIT registration required?",
-        a: "Not always, but it unlocks startup-specific schemes and lender programs.",
+        q: "Is this the same as startup equity funding?",
+        a: "No. This page is about a loan. It does not offer investment or investor-linked credit.",
       },
       {
-        q: "Do banks fund tech startups?",
-        a: "Yes, along with NBFCs and government schemes; lender choice depends on model and cash flows.",
+        q: "Do I need DPIIT registration?",
+        a: "Only if the lender or the scheme you choose asks for it. It is not a condition of sending this enquiry.",
       },
       {
-        q: "Can I combine Mudra and startup loan?",
-        a: "Multiple facilities may be possible subject to overall exposure norms — our expert will guide you.",
+        q: "Where do government schemes sit?",
+        a: "Mudra, CGTMSE and Stand-Up India have their own pages and their own rules. This enquiry does not enrol you in them.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It is not a bank, an NBFC or an investor, and it does not sanction a startup loan.",
+    related: [
+      { href: "/business-loan", label: "Business Loan" },
+      { href: "/mudra-loan", label: "Mudra Loan" },
+      { href: "/pmegp-loan", label: "PMEGP Loan" },
     ],
   },
   {
     slug: "cgtmse-loan",
     productName: "CGTMSE Loan",
     seo: {
-      title: "CGTMSE Loan for MSME | Collateral-Free Credit | RupeeDial",
+      title: "CGTMSE Loan Online – Collateral-Free MSME Guarantee | RupeeDial",
       description:
-        "Apply for CGTMSE-backed collateral-free MSME loans up to ₹5 crore. Credit guarantee cover from Government of India via member banks.",
+        "Explore a CGTMSE credit guarantee for a micro or small enterprise. RupeeDial helps you apply to a member bank. The bank sanctions. CGTMSE covers part of a default, not the whole loan.",
     },
     hero: {
-      badge: "Government Credit Guarantee",
-      title: "CGTMSE Loan – Collateral-Free MSME Finance",
+      badge: "MSME credit guarantee",
+      title: "CGTMSE Loan for Collateral-Free MSME Credit",
       description:
-        "Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE) enables banks to lend without third-party collateral for eligible MSME units.",
+        "CGTMSE is a guarantee for credit that a member bank gives a micro or small enterprise. It is not a loan from RupeeDial, and it is not a promise that the bank will sanction.",
       bullets: [
-        "Collateral-free loans for micro & small enterprises",
-        "Coverage up to ₹5 crore per borrower (as per scheme)",
-        "Available through scheduled commercial banks",
-        "RupeeDial assists with eligibility & documentation",
+        "For micro and small enterprises, through a member lending institution",
+        "The covered facility is without collateral or a third-party guarantee, unless the bank uses hybrid security",
+        "The ceiling depends on the type of lender. It is not one number for every bank",
+        "RupeeDial helps you apply. The bank decides",
       ],
-      ctaTitle: "Get Collateral-Free MSME Funding",
-      ctaSubtitle: "Apply through RupeeDial for CGTMSE-linked bank facilities.",
+      trust: {
+        chips: ["The bank sanctions", "CGTMSE is a guarantee, not the loan", "Call time is not fixed"],
+        credit: "The bank decides what it checks before sanction.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about a CGTMSE-linked facility",
+      ctaSubtitle: "A specialist can point you to a member bank. Cover and sanction follow that bank and the scheme.",
     },
     form: {
       title: "Apply for CGTMSE Loan",
@@ -540,9 +579,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate EMI for CGTMSE-backed term loans.",
+      subtitle: "This rate is an illustration so the calculator can run. It is not a CGTMSE quote.",
       defaultAmount: 2000000,
       defaultRate: 10.5,
+      illustrativeRate: true,
       defaultTenureMonths: 60,
       minRate: 8,
       maxRate: 16,
@@ -550,23 +590,23 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 84,
     },
     rates: {
-      note: "Interest rates are set by member banks. CGTMSE provides guarantee cover; annual guarantee fee is borne by the lender.",
+      note: "CGTMSE’s scheme document updated on 1 April 2025 sets the ceiling by lender type. The interest rate is the bank’s. The guarantee is a share of the amount in default, not a sanction of the full loan.",
       rows: [
-        { label: "Interest Rate", value: "Linked to EBLR / MCLR + spread (typically 9% – 14%)" },
-        { label: "Maximum Guarantee Cover", value: "Up to ₹5 Cr (as per CGTMSE guidelines)" },
-        { label: "Guarantee Fee", value: "Paid by lender to CGTMSE (passed in pricing)" },
-        { label: "Collateral", value: "No third-party collateral; primary security may apply" },
-        { label: "Tenure", value: "Term loan & WC as per bank policy" },
+        { label: "Interest", value: "Set by the member bank" },
+        { label: "Ceiling for public, private and foreign banks and select FIs", value: "Credit facility not exceeding ₹10 crore" },
+        { label: "Ceiling for SFBs, RRBs, state FIs and co-operative banks", value: "Not exceeding ₹200 lakh" },
+        { label: "Ceiling for microfinance institutions", value: "Not exceeding ₹50 lakh" },
+        { label: "Security", value: "The covered part is without collateral or a third-party guarantee. Hybrid security can cover only the unsecured part" },
       ],
     },
     whatIs: {
       title: "What is CGTMSE?",
       description:
-        "CGTMSE was set up by GoI and SIDBI to facilitate collateral-free credit to MSMEs through member lending institutions.",
+        "CGTMSE was set up to share the default risk on credit that a member institution gives a micro or small enterprise.",
       cards: [
         {
           title: "No Collateral Burden",
-          description: "Promoters avoid pledging residential or commercial property.",
+          description: "The covered facility does not need collateral or a third-party guarantee. The bank can still decline the loan.",
           icon: Shield,
         },
         {
@@ -582,11 +622,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "New or existing micro / small enterprise (medium as per latest norms)",
-      "Valid Udyam registration recommended",
-      "Fund-based and non-fund-based credit facilities eligible",
-      "Borrower should not be in default to any lender",
-      "Activity permitted under CGTMSE scheme guidelines",
+      "A micro or small enterprise seeking a facility from a CGTMSE member institution",
+      "The activity has to be one the scheme covers. Trading is included on the official FAQ",
+      "The borrower should not already be in default, as the bank’s own rule will also apply",
+      "Medium enterprises are not described as the scheme’s borrowers in the April 2025 document",
     ],
     documents: {
       left: [
@@ -603,52 +642,62 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Collateral-free credit for eligible MSMEs",
-      "Improves access for first-generation entrepreneurs",
-      "Both term loan and working capital covered",
-      "Enhances borrowing capacity without personal assets",
-      "RupeeDial coordinates with CGTMSE member banks",
+      "A member bank can seek cover on an eligible facility",
+      "Term loans and working capital can both be covered when the scheme allows",
+      "Hybrid security leaves only the unsecured part eligible, up to the ceiling",
+      "RupeeDial does not issue the guarantee",
     ],
     faqs: [
       {
         q: "Is CGTMSE loan completely without security?",
-        a: "Third-party collateral is not required; banks may take primary security like stock, machinery or personal guarantee.",
+        a: "The April 2025 scheme document says the covered facility is without collateral or a third-party guarantee. A bank may still take primary security such as stock or machinery, and hybrid security splits the facility.",
       },
       {
-        q: "What is the maximum loan under CGTMSE?",
-        a: "Cover limits are revised periodically; currently up to ₹5 crore for eligible borrowers as per scheme.",
+        q: "What guarantee ceiling applies from 1 April 2025?",
+        a: "No. From 1 April 2025 the ceiling is ₹10 crore for public, private and foreign banks and select institutions, ₹200 lakh for small finance banks, regional rural banks, state institutions and co-operative banks, and ₹50 lakh for microfinance institutions.",
       },
       {
-        q: "Who pays the guarantee fee?",
-        a: "The member lender pays annual fee to CGTMSE; it may be reflected in overall pricing.",
+        q: "Does the guarantee mean the bank must sanction?",
+        a: "No. The bank sanctions first. CGTMSE then covers a share of the amount in default if the account is covered. It does not pay the borrower the loan.",
       },
       {
-        q: "How to apply?",
-        a: "Apply through a CGTMSE member bank or NBFC. RupeeDial helps match your profile to the right MLI.",
+        q: "How do you apply?",
+        a: "Through a member lending institution. This form is an enquiry. RupeeDial does not register the guarantee.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not give the guarantee and it does not sanction the loan.",
+    related: [
+      { href: "/msme-loan", label: "MSME Loan" },
+      { href: "/mudra-loan", label: "Mudra Loan" },
+      { href: "/pmegp-loan", label: "PMEGP Loan" },
     ],
   },
   {
     slug: "pmegp-loan",
     productName: "PMEGP Loan",
     seo: {
-      title: "PMEGP Loan Scheme | Subsidy for New Enterprises | RupeeDial",
+      title: "PMEGP Loan Online – Subsidy for a New Micro Enterprise | RupeeDial",
       description:
-        "Prime Minister Employment Generation Programme (PMEGP) offers margin money subsidy for new micro enterprises in manufacturing & service sector.",
+        "Explore a PMEGP loan and margin-money subsidy for a new non-farm micro enterprise. RupeeDial helps you apply. KVIC routes the subsidy and the bank sanctions.",
     },
     hero: {
-      badge: "Government Subsidy Scheme",
-      title: "PMEGP Loan with Margin Money Subsidy",
+      badge: "PMEGP subsidy",
+      title: "PMEGP Loan for a New Micro Enterprise",
       description:
-        "Start a new micro enterprise with bank credit and government subsidy on project cost for general, special and hill area categories.",
+        "PMEGP is a credit-linked subsidy for a new micro enterprise in the non-farm sector. The subsidy is not automatic. The bank sanctions the loan, and KVIC routes the margin money.",
       bullets: [
-        "Subsidy on project cost (15% – 35%)",
-        "For new units in manufacturing & services",
-        "KVIC / DIC routed application process",
-        "End-to-end project report assistance",
+        "New manufacturing project up to ₹50 lakh, or business/service up to ₹20 lakh",
+        "General subsidy is 15% urban and 25% rural. Special category is 25% urban and 35% rural",
+        "Own contribution is 10% for general and 5% for the special category",
+        "RupeeDial helps with the enquiry. It does not release the subsidy",
       ],
-      ctaTitle: "Start Your Enterprise with PMEGP",
-      ctaSubtitle: "Get guidance on subsidy, bank sanction and documentation.",
+      trust: {
+        chips: ["The bank sanctions", "KVIC routes the subsidy", "Call time is not fixed"],
+        credit: "The bank decides what it checks before sanction.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Prepare a PMEGP enquiry",
+      ctaSubtitle: "A specialist can explain the portal and the bank step. The subsidy still depends on the scheme and the bank.",
     },
     form: {
       title: "Apply for PMEGP Loan",
@@ -676,9 +725,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate EMI after subsidy and promoter contribution.",
+      subtitle: "The prefilled rate is an illustration. It is not the PMEGP bank rate.",
       defaultAmount: 1000000,
       defaultRate: 9.5,
+      illustrativeRate: true,
       defaultTenureMonths: 60,
       minRate: 7,
       maxRate: 14,
@@ -686,19 +736,19 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 84,
     },
     rates: {
-      note: "PMEGP subsidy is credited to borrower account after lock-in. Bank loan covers remaining project cost.",
+      note: "Figures below are from the Ministry of MSME PMEGP page for a new unit. An older guideline PDF on the same site still shows the previous ₹25 lakh and ₹10 lakh ceilings. The bank and KVIC apply the rule in force.",
       rows: [
-        { label: "Maximum Project Cost", value: "₹50 lakh (manufacturing) / ₹20 lakh (service)" },
-        { label: "Subsidy (General)", value: "15% (urban) / 25% (rural)" },
-        { label: "Subsidy (Special Category)", value: "25% (urban) / 35% (rural)" },
-        { label: "Promoter Contribution", value: "10% (general) / 5% (special)" },
-        { label: "Interest Rate", value: "As per bank (typically 10% – 12%)" },
+        { label: "New manufacturing project", value: "Up to ₹50 lakh" },
+        { label: "New business or service project", value: "Up to ₹20 lakh" },
+        { label: "General category", value: "Own contribution 10%. Subsidy 15% urban, 25% rural" },
+        { label: "Special category", value: "Own contribution 5%. Subsidy 25% urban, 35% rural" },
+        { label: "Interest", value: "Set by the bank. This page does not quote a rate" },
       ],
     },
     whatIs: {
       title: "What is PMEGP?",
       description:
-        "PMEGP is a credit-linked subsidy programme to generate employment by promoting new micro enterprises.",
+        "PMEGP is the ministry’s credit-linked subsidy for a new non-farm micro enterprise. KVIC is the national nodal agency.",
       cards: [
         {
           title: "Capital Subsidy",
@@ -718,11 +768,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Individual above 18 years; no income ceiling",
-      "Only one person per family eligible for new unit",
-      "Should not have availed subsidy under other schemes for same activity",
-      "Minimum VIII pass for projects above ₹10 lakh (manufacturing)",
-      "EDP training mandatory before loan disbursement",
+      "Any individual above 18, as the ministry page states. There is no income ceiling on that page",
+      "Projects above ₹10 lakh in manufacturing, or above ₹5 lakh in business or service, need at least an VIII standard pass",
+      "A unit that has already taken a government subsidy for the same activity is not eligible for a new PMEGP unit",
+      "An existing PMEGP, REGP or Mudra unit may be eligible for a second loan. That is a separate limit",
     ],
     documents: {
       left: [
@@ -739,52 +788,63 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Reduces effective project cost via margin money subsidy",
-      "Encourages self-employment in rural & urban areas",
-      "Bank loan for balance amount after subsidy & margin",
-      "Wide range of activities permitted under guidelines",
-      "RupeeDial supports DPR and bank coordination",
+      "A new non-farm micro enterprise, not a personal loan",
+      "Margin money is a scheme subsidy. It is released only if the scheme and the bank clear it",
+      "The bank funds the balance of the project",
+      "The official application is on the PMEGP e-portal",
+      "RupeeDial does not approve the project",
     ],
     faqs: [
       {
         q: "Can existing businesses apply for PMEGP?",
-        a: "PMEGP is primarily for new units. Existing units may explore other MSME schemes.",
+        a: "A new PMEGP unit is for someone who has not already taken a government subsidy for that activity. An existing PMEGP, REGP or Mudra unit can ask for a second loan. The ministry page caps that upgrade at ₹1 crore in manufacturing and ₹25 lakh in business or service, with 15% subsidy, or 20% in the North East and hill states.",
       },
       {
-        q: "When is subsidy released?",
-        a: "After successful setup, EDP training and lock-in period as per KVIC norms.",
+        q: "Is the subsidy guaranteed once you apply here?",
+        a: "No. You apply on the PMEGP portal. The bank sanctions the loan. KVIC routes the margin money after the scheme’s own checks.",
       },
       {
-        q: "Which banks sanction PMEGP loans?",
-        a: "All scheduled commercial banks, RRBs and select cooperatives as per KVIC list.",
+        q: "Which banks sanction PMEGP?",
+        a: "The ministry page names scheduled commercial banks, and the state route includes KVIC, KVIB, DIC and banks. The financing bank still has to agree.",
       },
       {
-        q: "Is collateral required?",
-        a: "CGTMSE cover is often used; banks may take primary security as per policy.",
+        q: "Does PMEGP itself remove collateral?",
+        a: "The ministry page does not say every PMEGP loan is collateral-free. Security, if any, is the bank’s decision. CGTMSE is a different scheme.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction PMEGP loans and it does not release the subsidy.",
+    related: [
+      { href: "/mudra-loan", label: "Mudra Loan" },
+      { href: "/cgtmse-loan", label: "CGTMSE Loan" },
+      { href: "/startup-business-loan", label: "Startup Business Loan" },
     ],
   },
   {
     slug: "standup-india",
     productName: "Stand-Up India",
     seo: {
-      title: "Stand Up India Loan Scheme | Women & SC/ST Entrepreneurs | RupeeDial",
+      title: "Stand-Up India Loan Online – Women, SC and ST Enterprises | RupeeDial",
       description:
-        "Stand-Up India facilitates bank loans between ₹10 lakh and ₹1 crore for greenfield enterprises by women and SC/ST entrepreneurs.",
+        "Explore a Stand-Up India loan for a greenfield enterprise by a woman or an SC or ST entrepreneur. RupeeDial helps you apply. The bank sanctions.",
     },
     hero: {
-      badge: "Stand-Up India Scheme",
-      title: "Stand-Up India Loan for Greenfield Projects",
+      badge: "Women, SC and ST enterprises",
+      title: "Stand-Up India Loan for a Greenfield Enterprise",
       description:
-        "Bank loans for setting up greenfield manufacturing, services or trading enterprises by women and SC/ST borrowers with composite loan structure.",
+        "Stand-Up India is a bank loan for a new greenfield enterprise by a woman, Scheduled Caste or Scheduled Tribe entrepreneur. It is not a subsidy, and RupeeDial does not sanction it.",
       bullets: [
-        "Loan size ₹10 lakh – ₹1 crore per enterprise",
-        "For women & SC/ST promoters (at least one borrower)",
-        "Greenfield projects only",
-        "Handholding through Stand-Up India portal & RupeeDial",
+        "The 11 November 2026 Cabinet note continues the scheme to 31 March 2031",
+        "Loan above ₹10 lakh and up to ₹1 crore, and up to 85% of project cost",
+        "Manufacturing, services, trading or an agriculture-allied activity",
+        "Credit guarantee cover of 85% of the loan, as that note states. The bank still decides",
       ],
-      ctaTitle: "Launch Your Greenfield Enterprise",
-      ctaSubtitle: "Get Stand-Up India compliant project financing assistance.",
+      trust: {
+        chips: ["The bank sanctions", "This is not a subsidy", "Call time is not fixed"],
+        credit: "The bank decides what it checks before sanction.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Prepare a Stand-Up India enquiry",
+      ctaSubtitle: "A specialist can help with the project note. The scheduled commercial bank decides the sanction.",
     },
     form: {
       title: "Apply for Stand-Up India Loan",
@@ -812,9 +872,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate composite loan EMI (term + working capital).",
+      subtitle: "The prefilled rate is an illustration. It is not the bank’s Stand-Up India rate.",
       defaultAmount: 5000000,
       defaultRate: 10,
+      illustrativeRate: true,
       defaultTenureMonths: 84,
       minRate: 8,
       maxRate: 15,
@@ -822,19 +883,19 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 120,
     },
     rates: {
-      note: "Rate of interest is the lowest applicable rate of the bank for that category. Repayment up to 7 years with moratorium.",
+      note: "The loan band and 85% figures are from the Cabinet decision of 11 November 2026. The older Department of Financial Services page also described a 7-year repayment and a borrower contribution. Those older terms are not repeated here.",
       rows: [
-        { label: "Loan Amount", value: "₹10 lakh – ₹1 crore" },
-        { label: "Borrower", value: "At least one woman or SC/ST promoter (51%+)" },
-        { label: "Interest Rate", value: "Lowest applicable rate of the bank" },
-        { label: "Repayment", value: "Up to 7 years including moratorium up to 18 months" },
-        { label: "Nature", value: "Composite loan: term loan + working capital" },
+        { label: "Who", value: "A woman, Scheduled Caste or Scheduled Tribe entrepreneur, for a new greenfield enterprise" },
+        { label: "Loan", value: "Above ₹10 lakh and up to ₹1 crore, and up to 85% of project cost" },
+        { label: "Activity", value: "Manufacturing, services, trading or agriculture-allied" },
+        { label: "Guarantee", value: "85% of the loan amount, with a standard guarantee fee of 0.50%, as the Cabinet note states" },
+        { label: "Interest", value: "Set by the bank. This page does not quote a rate" },
       ],
     },
     whatIs: {
       title: "What is Stand-Up India?",
       description:
-        "Stand-Up India was launched to promote entrepreneurship among women and SC/ST communities through bank credit.",
+        "Stand-Up India is a bank-credit scheme for a first enterprise by a woman or an SC or ST entrepreneur. The Cabinet continued it on 11 November 2026.",
       cards: [
         {
           title: "Inclusive Entrepreneurship",
@@ -854,11 +915,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Borrower should be woman and/or SC/ST (51% shareholding in non-individual)",
-      "Greenfield project — first venture of its kind for borrower",
-      "Age 18+ and not defaulter to any bank",
-      "Project cost and loan within ₹10 lakh – ₹1 crore band",
-      "Compliance with bank's credit norms",
+      "A woman, Scheduled Caste or Scheduled Tribe entrepreneur setting up a new greenfield enterprise",
+      "Manufacturing, services, trading or an agriculture-allied activity",
+      "For a non-individual enterprise, the older scheme rule was 51% ownership by an eligible promoter. Confirm the current form with the bank",
+      "The bank applies its own credit check. This page does not clear a default record",
     ],
     documents: {
       left: [
@@ -875,52 +935,63 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Dedicated scheme for women & SC/ST founders",
-      "Composite facility covers setup and working capital",
-      "Concessional pricing at bank's lowest rate",
-      "Longer repayment with moratorium",
-      "RupeeDial helps with bank & handholding connect",
+      "For a new enterprise, not an existing one",
+      "The loan can be a composite facility or a term loan, as the Cabinet note says",
+      "Guarantee cover is part of the scheme. It is not a sanction",
+      "Handholding is through the bank and standupmitra.in",
+      "RupeeDial does not approve the project",
     ],
     faqs: [
       {
         q: "Can trading businesses get Stand-Up India loan?",
-        a: "Yes, trading activity is covered as greenfield enterprise subject to bank approval.",
+        a: "The Cabinet note includes trading, with manufacturing, services and agriculture-allied activity. The bank still has to accept the project.",
       },
       {
         q: "Is this only for manufacturing?",
-        a: "No — manufacturing, services and trading are all eligible.",
+        a: "No. Manufacturing, services, trading and agriculture-allied activity are named in the 11 November 2026 note.",
       },
       {
-        q: "Can two promoters apply together?",
-        a: "Yes, at least one should be woman or SC/ST holding 51% in non-individual entities.",
+        q: "Who must own the enterprise?",
+        a: "The borrower is a woman or an SC or ST entrepreneur. For a firm or company, confirm the current ownership rule with the bank before you apply.",
       },
       {
         q: "How is it different from PMEGP?",
-        a: "Stand-Up India targets higher ticket greenfield projects; PMEGP focuses on micro units with margin subsidy.",
+        a: "Stand-Up India is a bank loan and a credit guarantee for a larger greenfield enterprise. PMEGP is a margin-money subsidy for a smaller new micro unit.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction Stand-Up India loans and it does not give the guarantee.",
+    related: [
+      { href: "/pmegp-loan", label: "PMEGP Loan" },
+      { href: "/cgtmse-loan", label: "CGTMSE Loan" },
+      { href: "/msme-loan", label: "MSME Loan" },
     ],
   },
   {
     slug: "subsidy-linked-msme",
     productName: "Subsidy Linked MSME",
     seo: {
-      title: "Subsidy Linked MSME Loan | Government Schemes | RupeeDial",
+      title: "MSME Subsidy Schemes Online – Check What May Apply | RupeeDial",
       description:
-        "Explore MSME loans linked to central and state subsidies — interest subvention, capital subsidy, technology upgradation and more.",
+        "Explore government subsidy for an MSME and subsidy-linked business finance. RupeeDial helps you ask. The scheme and the lender decide the benefit. No rate is promised here.",
     },
     hero: {
-      badge: "Subsidy & Incentive Linked Credit",
-      title: "Subsidy Linked MSME Loans & Incentives",
+      badge: "MSME subsidy schemes",
+      title: "MSME Subsidy Schemes with Business Finance",
       description:
-        "Combine bank credit with applicable government subsidies, interest subvention and state industrial incentives for lower effective cost.",
+        "Some MSME loans can sit next to a government subsidy. The subsidy, the percentage and the eligibility change by scheme and by state. This page does not promise one benefit.",
       bullets: [
-        "Interest subvention & capital subsidy schemes",
-        "State-specific MSME packages",
-        "Technology upgradation (ZED, etc.) linked aid",
-        "Expert mapping of scheme + bank product",
+        "A map of scheme types, not a single subsidy rate",
+        "PMEGP is one named margin-money scheme. It has its own page",
+        "A state industrial policy can differ from a central scheme",
+        "RupeeDial helps you ask. It does not approve a subsidy",
       ],
-      ctaTitle: "Maximize Benefits on Your MSME Loan",
-      ctaSubtitle: "Identify subsidies you can claim along with bank finance.",
+      trust: {
+        chips: ["No single subsidy rate", "The scheme decides", "Call time is not fixed"],
+        credit: "The lender decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask which MSME subsidy may fit",
+      ctaSubtitle: "Tell us the state and the project. A specialist names the scheme to check. The benefit is not guaranteed.",
     },
     form: {
       title: "Check Subsidy Linked MSME Options",
@@ -951,9 +1022,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate EMI after expected subsidy benefit.",
+      subtitle: "The prefilled rate is an illustration. It is not a subsidised interest rate.",
       defaultAmount: 2500000,
       defaultRate: 9,
+      illustrativeRate: true,
       defaultTenureMonths: 60,
       minRate: 7,
       maxRate: 16,
@@ -961,23 +1033,23 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 84,
     },
     rates: {
-      note: "Effective cost reduces after subsidy. Actual benefit depends on state, sector and timely compliance.",
+      note: "There is no single MSME subsidy. Do not treat the calculator rate as a scheme rate. Check the named scheme page or the state notification.",
       rows: [
-        { label: "Base Interest Rate", value: "9% – 14% p.a. (bank linked)" },
-        { label: "Interest Subvention", value: "Up to 5% for eligible accounts (scheme specific)" },
-        { label: "Capital Subsidy", value: "10% – 40% on plant & machinery (state schemes)" },
-        { label: "Processing Fee", value: "0.5% – 2%" },
-        { label: "Subsidy Disbursement", value: "After verification & lock-in (scheme wise)" },
+        { label: "Interest", value: "Set by the lender" },
+        { label: "PMEGP margin money", value: "See the PMEGP page. It is not every MSME loan" },
+        { label: "CGTMSE", value: "A credit guarantee, not a cash subsidy. See the CGTMSE page" },
+        { label: "State subsidy", value: "Set by that state’s current industrial policy" },
+        { label: "Fee", value: "Only if the lender’s offer lists one" },
       ],
     },
     whatIs: {
       title: "What are Subsidy Linked MSME Loans?",
       description:
-        "These are regular bank loans where borrowers additionally claim government incentive components reducing net project or interest cost.",
+        "A subsidy-linked MSME loan is an ordinary bank facility plus a separate government scheme. The scheme has its own form, ceiling and approval.",
       cards: [
         {
           title: "Lower Effective Cost",
-          description: "Subsidies reduce interest or capital expenditure burden.",
+          description: "A cleared subsidy can reduce interest or project cost. Clearance is not part of this enquiry.",
           icon: IndianRupee,
         },
         {
@@ -993,11 +1065,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Valid MSME / Udyam registration",
-      "Activity eligible under relevant central or state scheme",
-      "Compliance with investment and employment thresholds",
-      "No default on prior subsidy claims",
-      "Timely filing of statutory returns (GST, PF, etc.)",
+      "Depends on the named scheme. There is no common eligibility for every subsidy",
+      "Udyam registration is required by many central schemes. Confirm it on that scheme",
+      "A state scheme can add investment, employment or location rules",
+      "A past default or a used subsidy can block a new claim. The department decides",
     ],
     documents: {
       left: [
@@ -1014,59 +1085,70 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Reduces overall cost of borrowing or investment",
-      "Access to both fund-based and incentive components",
-      "Supports modernization and capacity expansion",
-      "Single advisor for bank + subsidy application",
-      "Updates on new central & state notifications",
+      "One place to separate a bank loan from a government subsidy",
+      "Points you to PMEGP or CGTMSE when that is the real scheme",
+      "Does not quote a capital-subsidy percentage",
+      "The lender’s offer and the scheme letter are the only approvals",
+      "RupeeDial does not file the subsidy on your behalf from this form",
     ],
     faqs: [
       {
         q: "Can subsidy be claimed after loan disbursal?",
-        a: "Most schemes require pre-approval or application before asset purchase; timelines vary.",
+        a: "Some schemes want the application before you buy the asset. Others have a different clock. Read that scheme. This page does not set the date.",
       },
       {
-        q: "Are subsidies available in all states?",
-        a: "Yes, but benefits differ. RupeeDial checks state industrial policies for you.",
+        q: "Is there one MSME subsidy in every state?",
+        a: "No. Central schemes such as PMEGP are national. A state incentive follows that state’s notification.",
       },
       {
-        q: "Is collateral still needed?",
-        a: "Bank credit norms apply; subsidies do not replace security requirements unless combined with CGTMSE.",
+        q: "Does a subsidy remove the need for security?",
+        a: "No. Security is the lender’s rule unless a separate guarantee scheme, such as CGTMSE, covers the facility.",
       },
       {
-        q: "How long does subsidy credit take?",
-        a: "Typically 3–12 months after verification and lock-in, depending on the scheme.",
+        q: "How long does a subsidy take?",
+        a: "This page does not give a number of months. The scheme’s own timeline applies.",
       },
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not approve an MSME subsidy and it does not sanction the loan.",
+    related: [
+      { href: "/pmegp-loan", label: "PMEGP Loan" },
+      { href: "/cgtmse-loan", label: "CGTMSE Loan" },
+      { href: "/msme-loan", label: "MSME Loan" },
     ],
   },
   {
     slug: "export-finance",
     productName: "Export Finance",
     seo: {
-      title: "Export Finance India | Pre & Post Shipment Credit | RupeeDial",
+      title: "Export Finance Online – Pre-Shipment and Post-Shipment | RupeeDial",
       description:
-        "Export finance solutions including pre-shipment credit, post-shipment credit, export bills discounting and foreign currency facilities.",
+        "Explore export finance, including pre-shipment and post-shipment credit. RupeeDial helps you apply. The bank decides the limit, the currency and the sanction.",
     },
     hero: {
-      badge: "Trade Finance – Export",
-      title: "Export Finance for Global Trade Growth",
+      badge: "Export finance",
+      title: "Export Finance for Pre-Shipment and Post-Shipment",
       description:
-        "Finance your export cycle from production to payment realization with pre-shipment, post-shipment and bill discounting facilities.",
+        "Export finance covers the gap between making the goods and receiving the buyer’s payment. Pre-shipment credit is before the goods leave. Post-shipment credit is after they leave, until the proceeds come in.",
       bullets: [
-        "Pre-shipment & post-shipment credit (PC/PCFC)",
-        "Export bill discounting & negotiation",
-        "Foreign currency & forward cover guidance",
-        "Compliance support for shipping documents",
+        "Pre-shipment credit against an export order or a letter of credit",
+        "Post-shipment credit against the export bill",
+        "The bank sets the currency, the margin and the limit",
+        "RupeeDial does not sanction the facility",
       ],
-      ctaTitle: "Scale Your Exports with Right Finance",
-      ctaSubtitle: "RupeeDial connects exporters with trade finance desks of top banks.",
+      trust: {
+        chips: ["The bank sanctions", "No rate is quoted here", "Call time is not fixed"],
+        credit: "The bank decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about export finance",
+      ctaSubtitle: "A specialist can explain pre-shipment and post-shipment credit. The bank still decides.",
     },
     form: {
       title: "Apply for Export Finance",
       subtitle: "Share export turnover and buyer details for facility structuring.",
       submitLabel: "Get Export Finance Assistance",
       successMessage:
-        "Thank you! Our trade finance team will contact you shortly.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "Facility Limit Required (₹)*",
       extraFields: [
         {
@@ -1091,20 +1173,30 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate interest cost for export credit (indicative).",
+      subtitle: "The prefilled rate is an illustration. It is not an export-credit quote.",
       defaultAmount: 5000000,
       defaultRate: 9.5,
+      illustrativeRate: true,
       defaultTenureMonths: 6,
       minRate: 7,
       maxRate: 14,
       minTenure: 1,
       maxTenure: 12,
     },
-    rates: tradeRates("7% – 12% p.a. (INR / FCY linked)", "0.25% – 1% per transaction"),
+    rates: {
+      note: "This page does not quote an export-credit rate or a fee. The bank sets both for the shipment and the currency.",
+      rows: [
+        { label: "Pre-shipment", value: "Credit before the goods are shipped" },
+        { label: "Post-shipment", value: "Credit after shipment, until the proceeds come in" },
+        { label: "Interest", value: "Set by the bank. Not quoted here" },
+        { label: "Fee", value: "Only if the bank’s offer lists one" },
+        { label: "Security", value: "Set by the bank. It may include the order, the bill or other cover" },
+      ],
+    },
     whatIs: {
-      title: "What is Export Finance?",
+      title: "What is export finance?",
       description:
-        "Export finance bridges the gap between production/shipment and receipt of foreign exchange proceeds from overseas buyers.",
+        "Export finance is bank credit for an exporter. It is not a working-capital loan for local stock, and it is not a letter of credit by itself.",
       cards: [
         {
           title: "Pre-Shipment Funding",
@@ -1117,18 +1209,17 @@ export const additionalLoanProducts: LoanProductConfig[] = [
           icon: Ship,
         },
         {
-          title: "Global Reach",
-          description: "Support LC, collection bills and buyer credit insurance.",
+          title: "Separate from an LC",
+          description: "A letter of credit is a payment instrument. It has its own page.",
           icon: Globe,
         },
       ],
     },
     eligibility: [
-      "IEC (Import Export Code) holder with export track record",
-      "Acceptable counterparty / buyer credit profile",
-      "Compliance with FEMA and RBI export guidelines",
-      "Shipping documents as per Incoterms",
-      "Satisfactory CIBIL / commercial credit history",
+      "An exporter the bank will consider. Many banks ask for an IEC. Confirm that with the bank",
+      "An export order, a contract, or a letter of credit the bank accepts",
+      "The bank applies FEMA and its own credit check",
+      "This page does not clear a buyer or a credit record",
     ],
     documents: {
       left: [
@@ -1145,59 +1236,78 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Improves cash flow without waiting for buyer payment",
-      "Competitive pricing for prime exporters",
-      "Packing credit in INR or foreign currency",
-      "Bill discounting reduces receivable days",
-      "Expert help on LC clauses and documentation",
+      "Covers the time before the overseas buyer pays",
+      "Pre-shipment and post-shipment are different draws",
+      "The bank chooses rupee or foreign currency",
+      "Bill discounting is a separate receivables product",
+      "RupeeDial does not price the facility",
     ],
     faqs: [
       {
         q: "What is pre-shipment credit?",
-        a: "Short-term finance granted before goods are shipped, typically against export order or LC.",
+        a: "Credit the bank may give before the goods are shipped, usually against an export order or a letter of credit. The bank decides the amount.",
       },
       {
-        q: "Can new exporters apply?",
-        a: "Banks may start with lower limits and grow based on performance and buyer quality.",
+        q: "What is post-shipment credit?",
+        a: "Credit after the goods have shipped, until the export proceeds are received. It is not the same as a local working-capital loan.",
       },
       {
-        q: "Is ECGC insurance required?",
-        a: "Recommended for buyer credit risk; some facilities are linked to ECGC cover.",
+        q: "Does this page quote an interest rate?",
+        a: "No. The calculator rate is an illustration. The bank’s export desk quotes the rate.",
       },
       {
-        q: "Which currencies are supported?",
-        a: "USD, EUR, GBP and other major currencies as per bank's FCY policy.",
+        q: "Is ECGC cover required?",
+        a: "Some banks ask for export-credit cover. This page does not say it is compulsory.",
       },
+    ],
+    documentsNote: "These papers are typical for an export enquiry. The bank’s list is the one that applies.",
+    whyLine: "✓ The bank decides the facility and the time",
+    process: [
+      "You tell us the order and whether you need credit before or after shipment.",
+      "A specialist asks for the papers the bank wants.",
+      "The bank sanctions, asks for more papers, or declines.",
+      "RupeeDial does not issue the credit.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction export finance.",
+    related: [
+      { href: "/import-finance", label: "Import Finance" },
+      { href: "/lc-bg", label: "Letter of Credit and Bank Guarantee" },
+      { href: "/invoice-financing", label: "Invoice Financing" },
     ],
   },
   {
     slug: "import-finance",
     productName: "Import Finance",
     seo: {
-      title: "Import Finance India | LC & Buyer Credit | RupeeDial",
+      title: "Import Finance Online – Buyer’s Credit for Businesses | RupeeDial",
       description:
-        "Import finance for raw materials, machinery and goods — suppliers credit, import LC, buyer's credit and customs duty funding.",
+        "Explore import finance for a business, including buyer’s credit and supplier credit. RupeeDial helps you apply. The bank decides the facility.",
     },
     hero: {
-      badge: "Trade Finance – Import",
-      title: "Import Finance for Suppliers & Inventory",
+      badge: "Import finance",
+      title: "Import Finance for Overseas Purchases",
       description:
-        "Manage overseas payments and customs timelines with import LC, suppliers credit, buyers credit and working capital for importers.",
+        "Import finance helps a business pay an overseas supplier. Buyer’s credit is one form of it. A letter of credit is a separate instrument and has its own page.",
       bullets: [
-        "Import LC & suppliers credit arrangements",
-        "Buyer's credit for capital goods imports",
-        "Trade finance against import documents",
-        "FEMA-compliant structuring support",
+        "Credit for goods or machinery bought from overseas",
+        "Buyer’s credit is arranged through a bank, not by this page",
+        "Supplier credit follows the supplier’s terms and the bank’s check",
+        "RupeeDial does not open the facility",
       ],
-      ctaTitle: "Streamline Your Import Payments",
-      ctaSubtitle: "Get import finance facilities aligned to your supplier terms.",
+      trust: {
+        chips: ["The bank sanctions", "No margin is quoted here", "Call time is not fixed"],
+        credit: "The bank decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about import finance",
+      ctaSubtitle: "A specialist can explain buyer’s credit and supplier credit. The bank still decides.",
     },
     form: {
       title: "Apply for Import Finance",
       subtitle: "Share supplier, commodity and shipment details.",
       submitLabel: "Get Import Finance Assistance",
       successMessage:
-        "Thank you! Our import finance advisor will reach out soon.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "Import Facility Limit (₹)*",
       extraFields: [
         {
@@ -1215,20 +1325,30 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate financing cost for import credit period.",
+      subtitle: "The prefilled rate is an illustration. It is not an import-finance quote.",
       defaultAmount: 3000000,
       defaultRate: 10,
+      illustrativeRate: true,
       defaultTenureMonths: 6,
       minRate: 8,
       maxRate: 15,
       minTenure: 1,
       maxTenure: 12,
     },
-    rates: tradeRates("8% – 13% p.a.", "LC opening 0.25% – 1.5%; commitment charges apply"),
+    rates: {
+      note: "This page does not quote an import rate, an LC commission, or a cash margin. The bank sets those.",
+      rows: [
+        { label: "Who it is for", value: "A business paying an overseas supplier" },
+        { label: "Buyer’s credit", value: "A bank-arranged credit for the import. The tenor is the bank’s" },
+        { label: "Supplier credit", value: "Time the supplier gives. The bank may still want its own check" },
+        { label: "Interest and fees", value: "Set by the bank. Not quoted here" },
+        { label: "Letter of credit", value: "A separate instrument. See the LC and bank guarantee page" },
+      ],
+    },
     whatIs: {
-      title: "What is Import Finance?",
+      title: "What is import finance?",
       description:
-        "Import finance helps businesses pay foreign suppliers on time while optimizing working capital and FX risk.",
+        "Import finance is credit for an overseas purchase. It is not export finance, and it is not a local cash-credit limit.",
       cards: [
         {
           title: "Supplier Confidence",
@@ -1236,23 +1356,22 @@ export const additionalLoanProducts: LoanProductConfig[] = [
           icon: Globe,
         },
         {
-          title: "LC Backed Security",
-          description: "Documentary LC protects both importer and exporter.",
+          title: "Not the LC page",
+          description: "An import LC is issued by a bank. Issuance is explained on the LC page.",
           icon: Shield,
         },
         {
-          title: "Capital Goods Funding",
-          description: "Buyer's credit for long tenor machinery imports.",
+          title: "Buyer’s credit",
+          description: "Used when the bank arranges longer credit for an import, often machinery. The bank sets the tenor.",
           icon: Factory,
         },
       ],
     },
     eligibility: [
-      "Valid IEC and import track record",
-      "Satisfactory financials and banking conduct",
-      "Compliance with FEMA & RBI import regulations",
-      "Acceptable supplier and shipment terms",
-      "Margin / LC cash margin as per bank policy",
+      "A business importing goods or machinery. Many banks ask for an IEC. Confirm that with the bank",
+      "A supplier invoice or contract the bank accepts",
+      "The bank applies FEMA and its own credit check",
+      "Any cash margin is the bank’s decision. This page does not set one",
     ],
     documents: {
       left: [
@@ -1269,59 +1388,78 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Supports raw material and capital goods imports",
-      "Buyer's credit for competitive long-term rates",
-      "Deferred payment aligned to sales cycle",
-      "Reduced working capital blockage",
-      "Guidance on LC clauses and margin optimization",
+      "Pays an overseas supplier without using only your own cash",
+      "Buyer’s credit and supplier credit are different arrangements",
+      "The bank sets the currency and the tenor",
+      "A letter of credit, if you need one, is a separate request",
+      "RupeeDial does not quote a margin",
     ],
     faqs: [
       {
-        q: "What is buyer's credit?",
-        a: "Overseas loan to importer's bank for payment to foreign supplier, typically for capital goods with longer tenor.",
+        q: "What is buyer’s credit?",
+        a: "Credit a bank arranges so an importer can pay a foreign supplier. It is often used for capital goods. The tenor and the rate are the bank’s.",
       },
       {
-        q: "How much margin is needed for import LC?",
-        a: "Typically 5%–25% depending on bank, commodity and customer relationship.",
+        q: "Does this page set an LC margin?",
+        a: "No. If the bank wants a cash margin on a letter of credit, that percentage is in the bank’s offer.",
       },
       {
-        q: "Can SMEs get import finance?",
-        a: "Yes, with IEC, track record and adequate security or LC margin.",
+        q: "Is this the same as a working-capital loan?",
+        a: "No. A working-capital loan is for local cash flow. Import finance is for an overseas purchase.",
       },
       {
-        q: "What is suppliers credit?",
-        a: "Credit extended by overseas supplier; bank may add confirmation or discounting.",
+        q: "What is supplier credit?",
+        a: "Time the overseas supplier gives you to pay. The bank may still ask to confirm or finance that bill.",
       },
+    ],
+    documentsNote: "These papers are typical for an import enquiry. The bank’s list is the one that applies.",
+    whyLine: "✓ The bank decides the facility and the time",
+    process: [
+      "You share the supplier, the goods and the payment terms.",
+      "A specialist asks for the papers the bank wants.",
+      "The bank sanctions buyer’s credit, supplier credit, or another facility, or it declines.",
+      "RupeeDial does not open the credit.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction import finance.",
+    related: [
+      { href: "/export-finance", label: "Export Finance" },
+      { href: "/lc-bg", label: "Letter of Credit and Bank Guarantee" },
+      { href: "/invoice-financing", label: "Invoice Financing" },
     ],
   },
   {
     slug: "lc-bg",
     productName: "LC / BG",
     seo: {
-      title: "Letter of Credit & Bank Guarantee | Trade Finance | RupeeDial",
+      title: "Letter of Credit and Bank Guarantee Online | RupeeDial",
       description:
-        "Arrange import/export LC, domestic LC, bank guarantees for tenders, performance, advance payment and financial BG with expert support.",
+        "Explore a letter of credit or a bank guarantee for trade or a contract. RupeeDial helps you apply. The bank decides whether to issue the LC or the BG.",
     },
     hero: {
-      badge: "Non-Fund Based Facilities",
-      title: "Letter of Credit (LC) & Bank Guarantee (BG)",
+      badge: "LC and bank guarantee",
+      title: "Letter of Credit and Bank Guarantee",
       description:
-        "Secure domestic and international trade, tenders and contracts with LC and BG facilities from leading banks.",
+        "A letter of credit is a bank’s payment undertaking for a trade. A bank guarantee is a bank’s promise if the applicant fails a contract term. The bank issues both. RupeeDial does not.",
       bullets: [
-        "Import / export / inland LC issuance",
-        "Performance, financial & advance BG",
-        "Tender & contract compliance instruments",
-        "Expert review of clauses & UCP 600 / URDG",
+        "An LC facility is for a trade payment, inland or overseas",
+        "A bank guarantee can back a tender, performance, or an advance",
+        "Commission, margin and the time to issue are the bank’s",
+        "RupeeDial does not issue the instrument",
       ],
-      ctaTitle: "Get LC or BG for Your Next Deal",
-      ctaSubtitle: "Fast coordination with bank trade finance desks via RupeeDial.",
+      trust: {
+        chips: ["The bank issues it", "No fee is quoted here", "Call time is not fixed"],
+        credit: "The bank decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about an LC or a bank guarantee",
+      ctaSubtitle: "A specialist can help you describe the contract. The bank still decides whether to issue it.",
     },
     form: {
       title: "Apply for LC / Bank Guarantee",
       subtitle: "Share transaction or tender details for instrument structuring.",
       submitLabel: "Get LC / BG Assistance",
       successMessage:
-        "Thank you! Our trade desk will help structure your LC or BG.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "LC / BG Amount (₹)*",
       extraFields: [
         {
@@ -1359,13 +1497,13 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 36,
     },
     rates: {
-      note: "LC/BG are non-fund facilities. Charges include commission, SWIFT, handling and cash margin.",
+      note: "An LC and a bank guarantee are non-fund instruments. This page does not quote commission, a cash margin, or a SWIFT fee.",
       rows: [
-        { label: "LC Opening Commission", value: "0.25% – 1.5% per quarter or part" },
-        { label: "BG Commission", value: "0.50% – 2% p.a. on guarantee amount" },
-        { label: "Cash Margin", value: "5% – 100% (based on risk & relationship)" },
-        { label: "SWIFT / Handling", value: "₹1,500 – ₹5,000+ per transaction" },
-        { label: "Validity Extension", value: "Additional commission on renewal" },
+        { label: "Letter of credit", value: "A bank undertakes to pay against compliant documents" },
+        { label: "Bank guarantee", value: "A bank undertakes to pay if the applicant fails a stated obligation" },
+        { label: "Commission", value: "Set by the issuing bank. Not quoted here" },
+        { label: "Cash margin", value: "Set by the bank for that applicant and that contract" },
+        { label: "Issue time", value: "The bank’s. This page does not promise a number of days" },
       ],
     },
     whatIs: {
@@ -1412,59 +1550,78 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Enables trade without full advance payment",
-      "Required for government & PSU tenders",
-      "Structured clauses reduce dispute risk",
-      "Inland LC supports domestic supply chains",
-      "RupeeDial negotiates margin with relationship banks",
+      "An LC supports a trade payment. A BG supports a contract obligation",
+      "The issuing bank, not RupeeDial, signs the instrument",
+      "Inland and overseas LCs are both bank facilities",
+      "A tender may ask for a guarantee. The tender, not this page, sets that rule",
+      "RupeeDial does not negotiate a margin",
     ],
     faqs: [
       {
-        q: "What is the difference between LC and BG?",
-        a: "LC is primarily for trade payments on documents; BG assures performance or financial obligation if applicant defaults.",
+        q: "What is the difference between an LC and a BG?",
+        a: "A letter of credit is mainly a trade payment against documents. A bank guarantee is a promise to pay if the applicant fails a performance or financial term.",
       },
       {
-        q: "How much margin is blocked?",
-        a: "Varies from 5% for prime clients to 100% for new or high-risk transactions.",
+        q: "How much margin does the bank block?",
+        a: "This page does not give a percentage. The issuing bank sets the cash margin for that applicant.",
       },
       {
-        q: "Can LC be cancelled easily?",
-        a: "Irrevocable LC needs beneficiary consent for amendment/cancellation.",
+        q: "Who issues the LC or the guarantee?",
+        a: "The bank. RupeeDial only helps you send the enquiry.",
       },
       {
-        q: "How fast can LC be issued?",
-        a: "Same day to 2 working days with complete docs and approved limits.",
+        q: "How soon can a bank issue an LC?",
+        a: "This page does not promise a day. The bank issues it after its own checks and an approved limit.",
       },
+    ],
+    documentsNote: "These papers are typical. The issuing bank’s list is the one that applies.",
+    whyLine: "✓ The bank decides whether to issue the instrument",
+    process: [
+      "You share the contract and whether you need an LC or a bank guarantee.",
+      "A specialist collects the papers the bank asks for.",
+      "The bank issues the instrument, asks for a margin, or declines.",
+      "RupeeDial does not issue it.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not issue a letter of credit or a bank guarantee.",
+    related: [
+      { href: "/export-finance", label: "Export Finance" },
+      { href: "/import-finance", label: "Import Finance" },
+      { href: "/invoice-financing", label: "Invoice Financing" },
     ],
   },
   {
     slug: "invoice-financing",
     productName: "Invoice Financing",
     seo: {
-      title: "Invoice Financing & Bill Discounting | MSME | RupeeDial",
+      title: "Invoice Financing Online – Discounting and Receivables | RupeeDial",
       description:
-        "Unlock cash tied in receivables with invoice discounting, factoring and supply chain finance from banks and NBFCs.",
+        "Explore invoice financing, invoice discounting, bill discounting and receivables finance. RupeeDial helps you apply. The financier decides the advance.",
     },
     hero: {
-      badge: "Receivables Finance",
-      title: "Invoice Financing for Faster Cash Flow",
+      badge: "Invoice financing",
+      title: "Invoice Financing against Receivables",
       description:
-        "Convert outstanding invoices from creditworthy buyers into immediate working capital through discounting and factoring facilities.",
+        "Invoice financing, also called invoice discounting or bill discounting, raises money against a business invoice before the buyer pays. It is not a cash-credit limit and it is not a term business loan.",
       bullets: [
-        "Invoice discounting with recourse / non-recourse",
-        "Vendor financing & supply chain programs",
-        "Digital onboarding with select fintech lenders",
-        "Improve DSO without waiting for buyer payment",
+        "Finance against a raised invoice, not against stock",
+        "The financier decides what share of the invoice it will advance",
+        "Recourse and non-recourse are the financier’s terms",
+        "RupeeDial does not buy the invoice",
       ],
-      ctaTitle: "Unlock Cash from Your Invoices",
-      ctaSubtitle: "Get invoice financing limits based on buyer quality and volumes.",
+      trust: {
+        chips: ["The financier decides the advance", "No percentage is quoted here", "Call time is not fixed"],
+        credit: "The financier decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about invoice financing",
+      ctaSubtitle: "A specialist can look at the buyer and the invoice. The financier still decides the advance.",
     },
     form: {
       title: "Apply for Invoice Financing",
       subtitle: "Share buyer and outstanding receivable details.",
       submitLabel: "Get Invoice Finance Offers",
       successMessage:
-        "Thank you! Our team will evaluate your receivables profile.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "Receivables to Finance (₹)*",
       extraFields: [
         {
@@ -1484,24 +1641,34 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Estimate financing cost for discounted invoice tenure.",
+      subtitle: "The prefilled rate is an illustration. It is not an invoice-discount quote.",
       defaultAmount: 2000000,
       defaultRate: 11,
+      illustrativeRate: true,
       defaultTenureMonths: 3,
       minRate: 8,
       maxRate: 18,
       minTenure: 1,
       maxTenure: 6,
     },
-    rates: tradeRates("8% – 16% p.a. (discounting rate)", "0.5% – 2% processing per drawdown"),
+    rates: {
+      note: "This page does not quote a discount rate, a processing fee, or a percentage of the invoice.",
+      rows: [
+        { label: "Invoice discounting", value: "An advance against an invoice. The buyer may not be told" },
+        { label: "Bill discounting", value: "The same idea against a bill of exchange or a trade bill" },
+        { label: "Factoring", value: "May include collecting the invoice. That is the financier’s product" },
+        { label: "Advance", value: "A share of the invoice. The financier sets the share" },
+        { label: "Interest and fees", value: "Set by the financier. Not quoted here" },
+      ],
+    },
     whatIs: {
-      title: "What is Invoice Financing?",
+      title: "What is invoice financing?",
       description:
-        "Businesses sell or pledge receivables to a financier at a discount to receive funds before the invoice due date.",
+        "The business asks a financier for money against invoices that are not yet paid. A cash credit limit, by contrast, is tied to stock and book debts as a revolving account.",
       cards: [
         {
-          title: "Faster Liquidity",
-          description: "Access up to 70–90% of invoice value upfront.",
+          title: "Against the invoice",
+          description: "The advance is a share of the invoice. This page does not state that share.",
           icon: Wallet,
         },
         {
@@ -1517,11 +1684,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "B2B invoices to corporates, PSUs or approved anchors",
-      "Minimum 6–12 months relationship with buyers",
-      "Acceptable debtor days and collection history",
-      "No major disputes on past invoices",
-      "GST-compliant billing and e-invoicing where applicable",
+      "A business with invoices a financier will accept. Many look at the buyer’s strength",
+      "Invoices that are not already pledged",
+      "The financier sets any minimum trading history. This page does not",
+      "GST invoices where the financier asks for them",
     ],
     documents: {
       left: [
@@ -1538,59 +1704,78 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Reduces dependence on buyer payment cycles",
-      "No need to wait 60–120 days for cash",
-      "Confidential discounting options available",
-      "Supports MSME vendors in corporate supply chains",
-      "Digital drawdown on approved invoices",
+      "Raises money against a receivable instead of waiting for the buyer",
+      "Discounting and factoring are not the same product",
+      "The financier chooses recourse or non-recourse",
+      "It is not a cash-credit account",
+      "RupeeDial does not fund the invoice",
     ],
     faqs: [
       {
-        q: "Is invoice financing same as factoring?",
-        a: "Factoring may include collection service; discounting is often silent and recourse-based.",
+        q: "Is invoice financing the same as factoring?",
+        a: "Factoring can include collecting the invoice from the buyer. Invoice discounting is often only the advance, and the seller may keep the collection. The financier’s agreement decides.",
       },
       {
-        q: "Will buyers know about financing?",
-        a: "In notified factoring they may; in confidential discounting, buyer may not be informed.",
+        q: "What is bill discounting?",
+        a: "An advance against a bill, such as a bill of exchange, rather than only a tax invoice. The financier decides which bills it will take.",
       },
       {
-        q: "What percentage of invoice is funded?",
-        a: "Typically 70%–90% depending on buyer rating and financier policy.",
+        q: "What percentage of the invoice is funded?",
+        a: "This page does not give a percentage. The financier sets the advance for that buyer.",
       },
       {
-        q: "Can government invoices be financed?",
-        a: "Yes, with specialized programs subject to assignment rules and payment security.",
+        q: "Is this a working-capital loan?",
+        a: "No. A working-capital loan is a loan for cash flow. Invoice financing is tied to specific receivables.",
       },
+    ],
+    documentsNote: "These papers are typical. The financier’s list is the one that applies.",
+    whyLine: "✓ The financier decides the advance and the time",
+    process: [
+      "You share the buyer and the invoices you want financed.",
+      "A specialist collects the ledger and the sample bills.",
+      "The financier approves a limit, funds an invoice, or declines.",
+      "RupeeDial does not pay the invoice.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not discount invoices and it does not sanction the facility.",
+    related: [
+      { href: "/export-finance", label: "Export Finance" },
+      { href: "/cash-credit", label: "Cash Credit Limit" },
+      { href: "/business-loan", label: "Business Loan" },
     ],
   },
   {
     slug: "cash-credit",
     productName: "Cash Credit (CC)",
     seo: {
-      title: "Cash Credit Limit for Business | CC Account | RupeeDial",
+      title: "Cash Credit Limit Online – CC Account for Business | RupeeDial",
       description:
-        "Apply for cash credit limit against stock and book debts. Revolving working capital facility for traders and manufacturers.",
+        "Explore a cash credit limit and a CC account for stock and book debts. RupeeDial helps you apply. The bank decides the drawing power.",
     },
     hero: {
-      badge: "Revolving Working Capital",
-      title: "Cash Credit (CC) Limit for Your Business",
+      badge: "Cash credit limit",
+      title: "Cash Credit Limit for Stock and Book Debts",
       description:
-        "A flexible revolving limit to draw funds for inventory and receivables, with interest charged only on utilized amount.",
+        "A cash credit limit is a revolving CC account. You draw against stock and book debts, and the bank charges interest on what you use. It is not a business overdraft against property, and it is not a one-time working-capital loan.",
       bullets: [
-        "Limit linked to stock & book debt statement",
-        "Renewable annually with stock audit",
-        "Ideal for traders, distributors & manufacturers",
-        "Competitive pricing from multiple banks",
+        "A CC account, reviewed by the bank, usually each year",
+        "Drawing power follows the stock and book-debt statement",
+        "The margin on stock and debtors is the bank’s",
+        "RupeeDial does not sanction the limit",
       ],
-      ctaTitle: "Get Your CC Limit Sanctioned",
-      ctaSubtitle: "Compare cash credit offers and stock drawing power norms.",
+      trust: {
+        chips: ["The bank sets the limit", "No drawing-power percentage here", "Call time is not fixed"],
+        credit: "The bank decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about a cash credit limit",
+      ctaSubtitle: "A specialist can explain a CC account. The bank still sets the drawing power.",
     },
     form: {
       title: "Apply for Cash Credit Limit",
       subtitle: "Share stock, debtors and turnover for limit assessment.",
       submitLabel: "Get CC Limit Assistance",
       successMessage:
-        "Thank you! Our working capital expert will contact you for CC sanction.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "CC Limit Required (₹)*",
       extraFields: [
         {
@@ -1610,9 +1795,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Interest on CC is charged on daily utilized balance (indicative calculator).",
+      subtitle: "The prefilled rate is an illustration. A CC account is charged on the amount you use, and the bank sets that rate.",
       defaultAmount: 3000000,
       defaultRate: 10.5,
+      illustrativeRate: true,
       defaultTenureMonths: 12,
       minRate: 9,
       maxRate: 16,
@@ -1620,13 +1806,13 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 12,
     },
     rates: {
-      note: "CC is a demand facility. Interest is calculated on daily debit balance; stock audit determines drawing power.",
+      note: "This page does not quote a CC rate, a spread over EBLR or MCLR, a drawing-power percentage, or a processing fee.",
       rows: [
-        { label: "Interest Rate", value: "EBLR / MCLR + 1% – 4% spread" },
-        { label: "Drawing Power", value: "Typically 60% on stock + 40% on debtors (bank wise)" },
-        { label: "Processing Fee", value: "0.5% – 1% of limit" },
-        { label: "Stock Audit", value: "Quarterly / half-yearly (charges apply)" },
-        { label: "Renewal", value: "Annual review with enhanced limits possible" },
+        { label: "Account", value: "A revolving CC account, not a term loan" },
+        { label: "Drawing power", value: "The bank’s margin on stock and book debts" },
+        { label: "Interest", value: "Charged on the balance you use. The rate is the bank’s" },
+        { label: "Stock statement", value: "The bank says how often it wants one" },
+        { label: "Overdraft", value: "A different facility. See the business overdraft page" },
       ],
     },
     whatIs: {
@@ -1635,8 +1821,8 @@ export const additionalLoanProducts: LoanProductConfig[] = [
         "Cash credit is a short-term revolving facility where the borrower withdraws funds up to the sanctioned drawing power against current assets.",
       cards: [
         {
-          title: "Pay Interest on Usage",
-          description: "Interest applies only on amount drawn, not full limit.",
+          title: "Interest on what you use",
+          description: "Banks usually charge a CC on the drawn balance. Confirm that in the sanction.",
           icon: Wallet,
         },
         {
@@ -1652,11 +1838,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "Minimum 2–3 years business operations",
-      "Regular stock, debtors & creditors statements",
-      "Satisfactory banking and GST turnover",
-      "Stock insurance where required by bank",
-      "Primary security over current assets",
+      "A trading or manufacturing business the bank will consider for a CC account",
+      "Stock and book debts the bank can assess",
+      "The bank sets any minimum vintage. This page does not",
+      "Security over current assets if the bank asks for it",
     ],
     documents: {
       left: [
@@ -1673,59 +1858,78 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Flexible withdrawals and repayments within DP",
-      "Lower cost vs fixed term loan for short cycles",
-      "Enhancement possible with business growth",
-      "Can run alongside term loans for capex",
-      "RupeeDial helps with stock statement formats",
+      "A revolving limit for stock and book debts",
+      "You draw inside the bank’s drawing power",
+      "It is not a business overdraft against a fixed deposit or a property",
+      "It is not invoice discounting of one bill",
+      "RupeeDial does not set the margin",
     ],
     faqs: [
       {
-        q: "How is drawing power calculated?",
-        a: "Banks apply margin on stock and book debts per industry — e.g. 25% margin on stock means 75% DP.",
+        q: "How is drawing power worked out?",
+        a: "The bank applies its own margin to stock and book debts. This page does not state that margin. A 25% margin would leave 75% as drawing power, but that is only an example of the arithmetic, not a bank rule.",
       },
       {
-        q: "Is CC better than overdraft?",
-        a: "CC suits inventory-heavy businesses; OD may suit service firms with simpler banking.",
+        q: "How is cash credit different from a business overdraft?",
+        a: "Cash credit is assessed on stock and book debts. A business overdraft is a limit on an account, often against collateral such as property or a deposit. The bank’s product name decides.",
       },
       {
-        q: "What happens if stock audit fails?",
-        a: "Drawing power may reduce until position improves or additional security is provided.",
+        q: "How is this different from a working-capital loan?",
+        a: "A working-capital loan is a loan amount for cash flow. A CC account is a limit you draw and repay inside the drawing power.",
       },
       {
-        q: "Can I switch CC from one bank to another?",
-        a: "Yes, takeover / enhancement is common with proper documentation.",
+        q: "Does a failed stock check cut the limit?",
+        a: "The bank can reduce drawing power. This page does not set that rule.",
       },
+    ],
+    documentsNote: "These papers are typical for a CC enquiry. The bank’s list is the one that applies.",
+    whyLine: "✓ The bank decides the limit and the time",
+    process: [
+      "You share stock, debtors and the limit you want to discuss.",
+      "A specialist collects the statements the bank asks for.",
+      "The bank sanctions a CC account, asks for more papers, or declines.",
+      "RupeeDial does not open the account.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction a cash credit limit.",
+    related: [
+      { href: "/overdraft", label: "Business Overdraft" },
+      { href: "/invoice-financing", label: "Invoice Financing" },
+      { href: "/working-capital-loan", label: "Working Capital Loan" },
     ],
   },
   {
     slug: "overdraft",
     productName: "Overdraft (OD)",
     seo: {
-      title: "Overdraft Facility for Business | OD Against Property & FD | RupeeDial",
+      title: "Business Overdraft Online – OD Facility | RupeeDial",
       description:
-        "Business overdraft against property, FD, securities or clean OD for MSMEs. Pay interest only on amount used.",
+        "Explore a business overdraft and an OD facility you draw when you need it. RupeeDial helps you apply. The lender decides the limit and the interest.",
     },
     hero: {
-      badge: "Flexible Overdraft",
-      title: "Overdraft (OD) Facility for Businesses",
+      badge: "Business overdraft",
+      title: "Business Overdraft for Day-to-Day Cash",
       description:
-        "Access a pre-approved overdraft limit and withdraw funds as needed — interest charged only on the daily outstanding balance.",
+        "A business overdraft is an OD facility on an account. You draw up to a limit, and interest is charged on the balance you use. It is not a cash-credit limit assessed on stock.",
       bullets: [
-        "OD against property, FD, LIC, securities",
-        "Clean OD for select high-rated MSMEs",
-        "Instant fund access within sanctioned limit",
-        "Suitable for seasonal & variable expenses",
+        "An OD facility for a business, not a personal overdraft",
+        "The limit may be against collateral, or clean if the lender agrees",
+        "Interest is on the used balance. This page does not quote a rate",
+        "RupeeDial does not sanction the limit",
       ],
-      ctaTitle: "Get Flexible Overdraft Limit",
-      ctaSubtitle: "Compare OD against collateral and clean overdraft options.",
+      trust: {
+        chips: ["The lender sets the limit", "No OD rate is quoted here", "Call time is not fixed"],
+        credit: "The lender decides what it checks.",
+        call: "A specialist calls after you apply. The time is not fixed.",
+      },
+      ctaTitle: "Ask about a business overdraft",
+      ctaSubtitle: "A specialist can explain an OD facility. The lender still decides the limit.",
     },
     form: {
       title: "Apply for Overdraft Facility",
       subtitle: "Tell us collateral type and limit required.",
       submitLabel: "Get OD Facility Assistance",
       successMessage:
-        "Thank you! Our team will suggest suitable overdraft structures.",
+        "Thank you. A specialist will call. The time is not fixed.",
       loanAmountPlaceholder: "OD Limit Required (₹)*",
       extraFields: [
         {
@@ -1751,9 +1955,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     emi: {
-      subtitle: "Indicative interest on average OD utilization for 12 months.",
+      subtitle: "The prefilled rate is an illustration. It is not an overdraft quote, and the calculator does not add a sample rupee cost.",
       defaultAmount: 2000000,
       defaultRate: 11,
+      illustrativeRate: true,
       defaultTenureMonths: 12,
       minRate: 9,
       maxRate: 18,
@@ -1761,13 +1966,13 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       maxTenure: 12,
     },
     rates: {
-      note: "OD rates depend on collateral type. Secured OD against FD is cheapest; clean OD carries higher spread.",
+      note: "This page does not quote an OD rate, a spread over a deposit rate, or a processing fee. Interest is charged on the balance you use. The lender sets that rate.",
       rows: [
-        { label: "OD against FD / LIC", value: "FD rate + 1% – 2%" },
-        { label: "OD against Property", value: "9% – 13% p.a." },
-        { label: "Clean / Cash Credit OD", value: "11% – 18% p.a." },
-        { label: "Processing Fee", value: "0.25% – 1% of limit" },
-        { label: "Renewal", value: "Annual — linked to collateral validity" },
+        { label: "Facility", value: "A business overdraft limit on an account" },
+        { label: "Interest", value: "On the used balance. The rate is the lender’s" },
+        { label: "Against a deposit or property", value: "Only if that lender’s product allows it" },
+        { label: "Clean OD", value: "Only if the lender offers one. It is not promised here" },
+        { label: "Cash credit", value: "A stock-and-debtor limit. See the cash credit page" },
       ],
     },
     whatIs: {
@@ -1776,13 +1981,13 @@ export const additionalLoanProducts: LoanProductConfig[] = [
         "Overdraft allows account holders to withdraw more than their balance up to a sanctioned limit, with flexible repayment.",
       cards: [
         {
-          title: "On-Demand Liquidity",
-          description: "Withdraw anytime within limit without new application.",
+          title: "Draw inside the limit",
+          description: "After sanction, you draw inside the limit. Sanction itself is not instant.",
           icon: Wallet,
         },
         {
-          title: "Collateral Options",
-          description: "Property, FD and securities reduce interest cost.",
+          title: "Collateral is the lender’s rule",
+          description: "Some OD facilities are against property or a deposit. This page does not say that makes the rate lower.",
           icon: Landmark,
         },
         {
@@ -1793,11 +1998,10 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     eligibility: [
-      "For secured OD: clear title collateral with adequate value",
-      "For clean OD: strong turnover, banking and CIBIL scores",
-      "Existing account relationship preferred",
-      "Acceptable debt service coverage",
-      "Legal & technical verification for property OD",
+      "A business the lender will consider for an OD facility",
+      "Collateral only if that product asks for it",
+      "The lender sets any credit-score or turnover rule. This page does not",
+      "A property OD, if offered, still needs the lender’s own checks",
     ],
     documents: {
       left: [
@@ -1814,29 +2018,43 @@ export const additionalLoanProducts: LoanProductConfig[] = [
       ],
     },
     benefits: [
-      "Highly flexible compared to term loans",
-      "Lower paperwork for renewal vs new loans",
-      "Can be linked to current account for auto sweep",
-      "Top-up when collateral value rises",
-      "Balance transfer from high-cost OD",
+      "A limit you draw and put back, after the lender sanctions it",
+      "Interest is on the used balance, at the lender’s rate",
+      "It is not a cash credit limit on stock",
+      "A clean overdraft exists only if the lender offers it",
+      "RupeeDial does not set the rate",
     ],
     faqs: [
       {
-        q: "OD vs Cash Credit — which is better?",
-        a: "OD suits collateral-backed or relationship limits; CC suits stock-heavy trading businesses.",
+        q: "How is a business overdraft different from cash credit?",
+        a: "An OD facility is a limit on an account. Cash credit is assessed on stock and book debts. Use the cash credit page for a CC account.",
       },
       {
-        q: "Can OD limit be increased?",
-        a: "Yes, with enhanced collateral value or improved financials.",
+        q: "How is overdraft interest worked out?",
+        a: "Lenders usually charge interest on the daily balance you have used. This page does not show a sample rupee cost, because that needs the lender’s rate.",
       },
       {
-        q: "Is there a minimum utilization charge?",
-        a: "Some banks levy commitment charges if utilization is below threshold.",
+        q: "Can the limit be increased?",
+        a: "Only if the lender agrees. This page does not promise a top-up.",
       },
       {
-        q: "What if cheque bounces in OD?",
-        a: "Charges apply and repeated defaults may affect renewal.",
+        q: "Is there a charge if you hardly use the limit?",
+        a: "Some lenders charge a commitment fee. This page does not quote one.",
       },
+    ],
+    documentsNote: "These papers are typical for an OD enquiry. The lender’s list is the one that applies.",
+    whyLine: "✓ The lender decides the limit and the time",
+    process: [
+      "You share the limit and whether any collateral is available.",
+      "A specialist collects the papers the lender asks for.",
+      "The lender sanctions the OD facility, asks for more papers, or declines.",
+      "RupeeDial does not open the limit.",
+    ],
+    disclosure: "RupeeDial is a facilitator. It does not sanction a business overdraft.",
+    related: [
+      { href: "/cash-credit", label: "Cash Credit Limit" },
+      { href: "/working-capital-loan", label: "Working Capital Loan" },
+      { href: "/business-loan", label: "Business Loan" },
     ],
   },
 ];

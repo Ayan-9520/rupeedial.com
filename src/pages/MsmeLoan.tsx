@@ -1,7 +1,10 @@
 // src/pages/Msme.tsx
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { apiUrl } from "../config/api";
-import msmeLoan from "../assets/images/msme-loan.png";
+import { LoanQuickForm, submitQuickLead, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { loanFigureNote } from "../components/loans/figureNotes";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 type Step = 1 | 2 | 3 | 4;
 interface LoanDetails {
@@ -228,34 +231,15 @@ const calculateEMI = (P: number, R: number, N: number) => {
 };
 
 const Msme: React.FC = () => {
-  useEffect(() => {
-  document.title =
-    "MSME Business Loan up to ₹5 Crore | Apply Online – RupeeDial";
-
-  const desc =
-    "Apply for MSME business loan up to ₹5 Crore. Compare interest rates from top banks & NBFCs. Fast approval, minimal documents & expert support by RupeeDial.";
-
-  let meta = document.querySelector('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-  meta.setAttribute("content", desc);
-
-  // Canonical
-  let link = document.querySelector('link[rel="canonical"]');
-  if (!link) {
-    link = document.createElement("link");
-    link.setAttribute("rel", "canonical");
-    document.head.appendChild(link);
-  }
-  link.setAttribute("href", "https://rupeedial.com/msme-loan");
-}, []);
-  const [leadId] = useState(
-    () => "MSME-" + Math.floor(Math.random() * 1000000)
+  usePageMeta(
+    "MSME Loan Online – Check Eligibility & Apply | RupeeDial",
+    "Explore MSME finance and MSME loan eligibility for a micro, small or medium business. RupeeDial helps you apply. The lender decides the amount and approval.",
+    "/msme-loan"
   );
+  const [leadId, setLeadId] = useState<string>("");
   const [step, setStep] = useState<Step>(1);
+  const [msmePart, setMsmePart] = useState<1 | 2 | 3>(1);
+  const [docMode, setDocMode] = useState<"later" | "now">("later");
 
 
   // ===== MSME → HomeLoan like flow states =====
@@ -371,6 +355,9 @@ if (form.existingEmi === "" || form.existingEmi < 0)
   if (!form.monthlyTurnover || form.monthlyTurnover < 50000)
     newErrors.monthlyTurnover = "Min ₹50,000 required";
 
+  if (typeof form.annualTurnover !== "number" || form.annualTurnover <= 0)
+    newErrors.annualTurnover = "Enter annual turnover";
+
   if (!form.vintage) newErrors.vintage = "Select business age";
 
   if (!form.constitution) newErrors.constitution = "Select constitution";
@@ -393,6 +380,27 @@ if (form.existingEmi === "" || form.existingEmi < 0)
 
   return true;
 };
+
+const advanceMsme = (target: 2 | 3) => {
+  const next: Record<string, string> = {};
+  if (msmePart === 1) {
+    if (typeof form.annualTurnover !== "number" || form.annualTurnover <= 0) next.annualTurnover = "Enter annual turnover";
+  }
+  if (msmePart === 2) {
+    if (!form.fullName.trim()) next.fullName = "Full Name is required";
+    if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = "Enter valid email";
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(form.pan)) next.pan = "Invalid PAN format";
+    if (!form.aadhaar || form.aadhaar.length !== 12) next.aadhaar = "Enter valid Aadhaar";
+    if (!/^[6-9]\d{9}$/.test(form.mobile)) next.mobile = "Enter valid mobile (6-9 start)";
+    if (!form.loanAmount) next.loanAmount = "Select loan amount";
+  }
+  setErrors(next);
+  if (Object.keys(next).length === 0) {
+    setMsmePart(target);
+    document.getElementById("msme-wizard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+};
+
   const goNextFromStep1 = () => {
     if (!validateStep1()) return;
 
@@ -415,6 +423,34 @@ if (form.existingEmi === "" || form.existingEmi < 0)
 
       setStep(2);
     }, 500);
+  };
+
+  const [quickNote, setQuickNote] = useState("");
+  const [quickDone, setQuickDone] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = async (values: LoanQuickValues) => {
+    setQuickNote("");
+    setQuickBusy(true);
+    try {
+      const leadId = await submitQuickLead("msme-loan/apply", {
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        mobile: values.mobile,
+        loanAmount: Number(values.loanAmount || 0),
+        businessType: values.extra || "Services",
+        city: values.city.trim(),
+        location: values.city.trim(),
+        existingEmi: Number(values.existingEmi || 0),
+        monthlyIncome: Number(values.income || 0),
+        purpose: values.purpose || "MSME Business Loan",
+        employmentType: values.employmentType,
+      });
+      setQuickDone(leadId);
+    } catch (err) {
+      setQuickNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuickBusy(false);
+    }
   };
 
 
@@ -454,13 +490,33 @@ if (form.existingEmi === "" || form.existingEmi < 0)
       setSubmitting(true);
 
       const formData = new FormData();
-      formData.append("loanDetails", JSON.stringify(loanDetails));
-      formData.append("selectedBanks", JSON.stringify(selectedBanks));
+      formData.append(
+        "loanDetails",
+        JSON.stringify({
+          ...loanDetails,
+          fullName: form.fullName.trim(),
+          mobile: form.mobile,
+          aadhaar: form.aadhaar,
+          city: form.location,
+          businessType: form.businessType,
+          existingEmi: typeof form.existingEmi === "number" ? form.existingEmi : 0,
+          vintage: form.vintage,
+          constitution: form.constitution,
+          monthlyTurnover: form.monthlyTurnover,
+          annualTurnover: form.annualTurnover,
+        })
+      );
+      formData.append(
+        "selectedBanks",
+        JSON.stringify(selectedBanks.map((b) => ({ id: b.id, bankName: b.bankName, interestRate: b.interestRate, emi: b.emi })))
+      );
 
+      if (docMode === "now") {
       uploaded.kyc.forEach(f => formData.append("kyc[]", f));
       uploaded.incomeProof.forEach(f => formData.append("incomeProof[]", f));
       uploaded.bankStatement.forEach(f => formData.append("bankStatement[]", f));
       uploaded.other.forEach(f => formData.append("other[]", f));
+      }
 
       const res = await fetch(
         apiUrl("msme-loan/apply"),
@@ -472,9 +528,10 @@ if (form.existingEmi === "" || form.existingEmi < 0)
       );
 
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
+      if (!res.ok || !data?.success || !data?.leadId) {
         throw new Error(data?.message || "Submission failed");
       }
+      setLeadId(data.leadId);
       setStep(4);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Submission failed");
@@ -660,76 +717,39 @@ data.sort((a, b) =>
     <div className="bg-white">
       {/* HERO */}
       <section className="bg-[#F5FFF8]  border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-10 md:py-6 flex flex-col md:flex-row items-center gap-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-8 md:flex-row md:gap-10 md:py-12">
           {/* LEFT */}
-          <div className="flex-1">
-            <div className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#10662A] shadow-sm border border-[#d8efe6]">
-              MSME . Loan
-            </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold text-[#10662A] mb-3">
-              MSME Loans for{" "}
-              <span className="text-[#390A5D] ">
-                Small &amp; Medium Businesses
-              </span>
-            </h1>
-            <h2 className="text-base md:text-lg font-semibold text-[#10662A] mb-3">
-              Fast Approval • Flexible EMI • Multiple Banks
-            </h2>
-            <p className="text-sm md:text-base text-[#390A5D] mb-5 leading-relaxed">
-              Grow your business with MSME loans from top banks &amp; NBFCs.
-              Get funding for working capital, machinery purchase, expansion and
-              more. Simple process, quick eligibility check and end-to-end
-              support.
-            </p>
-{Object.keys(errors).length > 0 && (
-  <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-md">
-    Please fix highlighted fields
-  </div>
-)}
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="#msme-wizard"
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#10662A] text-white text-sm font-semibold shadow-sm none:bg-[#0b4d20] transition"
-              >
-                Check MSME Loan Eligibility
-              </a>
-              <a
-                href="/expert"
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg border border-[#10662A] text-[#10662A] text-sm font-semibold bg-white none:bg-[#e4f6ea] transition"
-              >
-                Talk to Loan Expert
-              </a>
-            </div>
-            <div className="text-xs text-gray-500 mt-2">
-✔ RBI Registered Partners | ✔ No Hidden Charges | ✔ 100% Secure
-</div>
+          <div className="min-w-0 flex-1">
+            <LoanHeroCopy
+              badge="MSME Loan"
+              title="MSME Loan Online – Check Eligibility & Apply"
+              description="MSME finance is a business loan for a micro, small or medium enterprise. The use can be working capital, machinery or expansion, and the lender decides which."
+              chips={["The lender sets the amount", "No amount is promised on this page", "Call time is not fixed"]}
+              notes={{
+                credit: "A lender decides whether its credit check affects your score.",
+                call: "A specialist calls after you apply. The time is not fixed.",
+              }}
+              context={loanFigureNote}
+              points={[
+                "Shop, factory, services and trading",
+                "Working capital and business assets",
+                "Banks and NBFCs on one form",
+                "A specialist calls for GST and bank statements",
+              ]}
+            />
+            <div className="mt-3 text-xs text-gray-500">RupeeDial is a facilitator. The lender’s offer lists any fee.</div>
           </div>
-
-          {/* RIGHT IMAGE */}
-          <div className="flex-1 flex justify-center">
-            <div className="relative">
-              <div className="relative group">
-                <div
-                  className="absolute -inset-3 rounded-2xl 
-               opacity-0 
-               group-hover:opacity-100 
-               transition-all duration-300
-               group-hover:shadow-[0_10px_30px_rgba(57,10,93,0.8)]"
-                />
-
-                <img
-                  src={msmeLoan}
-                  alt="MSME Loan Illustration"
-                  className="relative 
-               w-[260px] sm:w-[300px] md:w-[340px] h-auto 
-               rounded-xl object-contain
-               transition-transform duration-300
-               group-hover:scale-105"
-                />
-              </div>
-
-            </div>
-
+          <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+            <LoanQuickForm
+              eyebrow="Business / MSME loan"
+              title="Apply for a business loan"
+              extraLabel="Business"
+              extraOptions={[{ value: "Shop", label: "Shop" }, { value: "Factory", label: "Factory" }, { value: "Services", label: "Services" }, { value: "Trading", label: "Trading" }]}
+              notice={quickNote}
+              done={quickDone}
+              busy={quickBusy}
+              onSubmit={openQuick}
+            />
           </div>
         </div>
       </section>
@@ -737,14 +757,14 @@ data.sort((a, b) =>
       {/* MAIN WIZARD */}
       <section
         id="msme-wizard"
-        className="max-w-6xl mx-auto px-4 py-10 md:py-14"
+        className="max-w-6xl mx-auto px-4 py-8"
       >
         {/* STEPS HEADER */}
-        <div className="bg-white rounded-xl shadow-md border border-[#d8efe6] p-4 md:p-6 mb-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 text-xs md:text-sm font-semibold text-[#390A5D]">
+        {false && <div className="bg-white rounded-2xl shadow-sm border border-[#d8efe6] p-3 md:p-4 mb-5">
+          <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-[#390A5D]">
             <div className="flex flex-col items-center gap-2">
               <div
-                className={`w-40 max-w-full h-12 rounded-lg flex items-center justify-center border text-center px-2 ${step === 1
+                className={`h-11 w-full rounded-lg flex items-center justify-center border text-center px-2 ${step === 1
                     ? "bg-[#390A5D] text-white border-[#390A5D]"
                     : step > 1
                       ? "bg-[#10662A] text-white border-[#10662A]"
@@ -756,7 +776,7 @@ data.sort((a, b) =>
             </div>
             <div className="flex flex-col items-center gap-2">
               <div
-                className={`w-40 max-w-full h-12 rounded-lg flex items-center justify-center border text-center px-2 ${step === 2
+                className={`h-11 w-full rounded-lg flex items-center justify-center border text-center px-2 ${step === 2
                     ? "bg-[#390A5D] text-white border-[#390A5D]"
                     : step > 2
                       ? "bg-[#10662A] text-white border-[#10662A]"
@@ -768,7 +788,7 @@ data.sort((a, b) =>
             </div>
             <div className="flex flex-col items-center gap-2">
               <div
-                className={`w-40 max-w-full h-12 rounded-lg flex items-center justify-center border text-center px-2 ${step === 3
+                className={`h-11 w-full rounded-lg flex items-center justify-center border text-center px-2 ${step === 3
                     ? "bg-[#390A5D] text-white border-[#390A5D]"
                     : step > 3
                       ? "bg-[#10662A] text-white border-[#10662A]"
@@ -780,7 +800,7 @@ data.sort((a, b) =>
             </div>
             <div className="flex flex-col items-center gap-2">
               <div
-                className={`w-40 max-w-full h-12 rounded-lg flex items-center justify-center border text-center px-2 ${step === 4
+                className={`h-11 w-full rounded-lg flex items-center justify-center border text-center px-2 ${step === 4
                     ? "bg-[#390A5D] text-white border-[#390A5D]"
                     : "bg-[#F5FFF8] text-[#390A5D] border-[#d8efe6]"
                   }`}
@@ -791,18 +811,21 @@ data.sort((a, b) =>
           </div>
 
           {/* PROGRESS BAR */}
-          <div className="mt-5 h-1.5 w-full bg-[#d8efe6] rounded-full overflow-hidden">
+          <div className="mt-3 h-1.5 w-full bg-[#d8efe6] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#10662A] transition-all duration-300"
               style={{ width: `${stepPercent}%` }}
             />
           </div>
-        </div>
+        </div>}
 
-        {/* STEP 1: FORM */}
-        {step === 1 && (
+        {false && step === 1 && null}
+        {false && step === 1 && (
           <div className="bg-white rounded-xl shadow-md border border-[#d8efe6] p-4 md:p-6 space-y-6">
+            <p className="text-xs font-semibold text-[#10662A]">Part {msmePart} of 3 · {msmePart === 1 ? "Turnover" : msmePart === 2 ? "About you" : "Business"}</p>
             {/* Estimator */}
+            {msmePart === 1 && (
+            <>
             <div className="bg-gradient-to-r from-[#F5FFF8] to-white rounded-lg border border-[#d8efe6] p-4 md:p-5">
               <h3 className="text-sm md:text-base font-semibold text-[#390A5D] mb-3 flex items-center gap-2">
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-sm text-[#10662A] text-xs font-bold">
@@ -824,6 +847,7 @@ data.sort((a, b) =>
                     min={500000}
                     placeholder="Eg. 30,00,000"
                   />
+                  {errors.annualTurnover && <p className="mt-1 text-xs text-red-500">{errors.annualTurnover}</p>}
                   <p className="mt-1 text-[11px] text-[#390A5D]">
                     Minimum recommended turnover: ₹5,00,000
                   </p>
@@ -860,6 +884,14 @@ data.sort((a, b) =>
               </div>
             </div>
 
+            <div className="flex justify-end border-t border-[#eef6f0] pt-4">
+              <button type="button" onClick={() => advanceMsme(2)} className="rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white">Continue</button>
+            </div>
+            </>
+            )}
+
+            {msmePart === 2 && (
+            <>
             {/* Main form */}
             <div className="space-y-4">
               <div className="grid md:grid-cols-2 gap-4">
@@ -1019,6 +1051,16 @@ data.sort((a, b) =>
                 </div>
               </div>
 
+              <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                <button type="button" onClick={() => setMsmePart(1)} className="rounded-full border border-[#d8ecdd] px-5 py-2.5 text-sm font-semibold text-[#10662A]">Back</button>
+                <button type="button" onClick={() => advanceMsme(3)} className="rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white">Continue</button>
+              </div>
+            </div>
+              </>
+              )}
+
+              {msmePart === 3 && (
+              <>
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#390A5D] mb-1.5">
@@ -1236,7 +1278,8 @@ data.sort((a, b) =>
                   Check MSME Eligibility
                 </button>
               </div>
-            </div>
+              </>
+              )}
           </div>
         )}
 
@@ -1646,8 +1689,8 @@ data.sort((a, b) =>
                         {bank.bankName}
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        Interest: {bank.interestRate}% | EMI: ₹{" "}
-                        {bank.emi.toLocaleString("en-IN")}
+                        Interest: {bank.interestRate}% | Indicative EMI: ₹{" "}
+                        {calculateEMI(loanDetails.loanAmount, bank.interestRate, 60).toLocaleString("en-IN")}
                       </div>
                     </div>
 
@@ -1659,13 +1702,14 @@ data.sort((a, b) =>
               </div>
 
               <p className="mt-1 text-xs text-slate-700">
-                Loan Amount: ₹{" "}
-                Interest Rate & EMI will be finalized post sanction.
+                Loan Amount: ₹ {loanDetails.loanAmount.toLocaleString("en-IN")}. Interest and EMI are indicative until a lender confirms.
 
               </p>
             </div>
 
-            <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
+            <details className="rounded-2xl border border-[#e3efe6] p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-[#10662A]">Review business and contact</summary>
+            <h3 className="mb-3 mt-4 text-sm font-semibold text-[#390A5D]">
               Review & Edit Application Details
             </h3>
 
@@ -1862,12 +1906,16 @@ data.sort((a, b) =>
 
 
 
-            <div className="mt-6">
-              <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
-                Document Upload
-              </h3>
-
-              <div className="grid gap-4 md:grid-cols-4">
+            </details>
+            <div className="mt-6 rounded-2xl border border-[#e3efe6] p-4">
+              <h3 className="text-[15px] font-bold text-[#1f1a2e]">Documents</h3>
+              <p className="mt-1 text-xs text-slate-500">GST, bank statement and KYC are collected after the call unless you upload them now.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <button type="button" aria-pressed={docMode === "later"} onClick={() => setDocMode("later")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "later" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Expert collects them</button>
+                <button type="button" aria-pressed={docMode === "now"} onClick={() => setDocMode("now")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "now" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Upload now</button>
+              </div>
+              {docMode === "now" && (
+              <div className="mt-4 grid gap-4 md:grid-cols-4">
 
                 {/* KYC Documents */}
                 <div>
@@ -1987,6 +2035,7 @@ data.sort((a, b) =>
 
 
               </div>
+              )}
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -2008,14 +2057,14 @@ data.sort((a, b) =>
                   interest rate are at the sole discretion of the bank /
                   NBFC after verification and credit checks. I agree to the{" "}
                   <a
-                    href="#"
+                    href="/terms"
                     className="text-[#10662A] underline-offset-2"
                   >
                     Terms &amp; Conditions
                   </a>{" "}
                   and{" "}
                   <a
-                    href="#"
+                    href="/privacy-policy"
                     className="text-[#10662A] underline-offset-2"
                   >
                     Privacy Policy
@@ -2073,7 +2122,7 @@ data.sort((a, b) =>
                   </span>
 
                   {" "}
-                  has been shared securely with
+                  is saved with RupeeDial. A specialist will call you. This form does not send the file to the bank. Preferred lenders:
                 </span>
 
                 <div className="mt-2 space-y-1">
@@ -2090,7 +2139,7 @@ data.sort((a, b) =>
                 </div>
 
                 <div className="mt-2">
-                  The bank will contact you directly for verification.
+                  Final rate and EMI are confirmed only after verification.
                 </div>
               </div>
 
@@ -2191,47 +2240,43 @@ data.sort((a, b) =>
         )}
 
 
-      </section>   {/* ✅ CLOSE msme-wizard */}
+      </section>
     <section className="mt-10 flex justify-center px-4">
   <div className="w-full max-w-5xl bg-white rounded-2xl shadow-md border border-[#d8efe6] p-5 sm:p-8">
 
-    {/* TITLE */}
     <h2 className="text-xl sm:text-2xl font-bold text-[#10662A] mb-4 text-center">
       What Is MSME Loan?
     </h2>
 
-    {/* DESCRIPTION */}
     <p className="text-sm sm:text-base text-[#390A5D] leading-relaxed text-center max-w-3xl mx-auto">
-      MSME (Micro, Small & Medium Enterprises) Loans are customized business loans
-      designed for small and medium businesses. These loans help in working
-      capital, machinery purchase, expansion and daily operational needs.
+      An MSME loan is business credit for a micro, small or medium enterprise.
+      It is the broad category. A working-capital limit, a machinery loan or an
+      expansion loan is a more specific product, and the lender decides which one fits.
     </p>
 
-    {/* BENEFITS */}
     <h3 className="text-lg font-semibold text-[#10662A] mt-8 mb-4 text-center">
-      Benefits of MSME Loan
+      How an MSME enquiry works
     </h3>
 
     <ul className="max-w-3xl mx-auto space-y-3 text-sm sm:text-base text-[#390A5D]">
       <li className="flex gap-2">
         <span className="text-[#10662A] font-bold">✓</span>
-        Quick processing with minimal documentation
+        One enquiry can be pointed to the product that matches the use of funds
       </li>
       <li className="flex gap-2">
         <span className="text-[#10662A] font-bold">✓</span>
-        Flexible usage for business growth & expansion
+        Eligibility is the lender’s reading of the business, not a promise of fast approval
       </li>
       <li className="flex gap-2">
         <span className="text-[#10662A] font-bold">✓</span>
-        Collateral-free options available
+        Security, if any, is decided by the lender
       </li>
       <li className="flex gap-2">
         <span className="text-[#10662A] font-bold">✓</span>
-        Flexible repayment tenure up to 84 months
+        Tenure is on the lender’s sanction, not a fixed term on this page
       </li>
     </ul>
 
-    {/* DOCUMENTS */}
     <h3 className="text-lg font-semibold text-[#10662A] mt-8 mb-4 text-center">
       Documents Required
     </h3>
@@ -2260,7 +2305,7 @@ data.sort((a, b) =>
           Who can apply for MSME loan?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Proprietors, partnerships, LLPs and private limited businesses can apply.
+          Eligibility depends on business type, turnover, vintage and lender policy.
         </p>
       </details>
 
@@ -2269,7 +2314,7 @@ data.sort((a, b) =>
           Is collateral required?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Many MSME loans are collateral-free, depending on bank or NBFC policy.
+          Some lenders offer a loan without extra collateral. Others ask for security. The lender decides.
         </p>
       </details>
 
@@ -2278,7 +2323,7 @@ data.sort((a, b) =>
           How much MSME loan can I get?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Loan amount depends on turnover, business vintage and credit profile.
+          There is no MSME loan amount on this page. The lender sets it.
         </p>
       </details>
 
@@ -2287,11 +2332,17 @@ data.sort((a, b) =>
           How fast is MSME loan approval?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Initial approvals may start within 24–72 working hours.
+          Approval time is set by the lender. This page does not promise a fast approval.
         </p>
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction MSME loans. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/business-loan">Business Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/working-capital-loan">Working Capital Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/machinery-loan">Machinery Loan</a>.
+    </p>
   </div>
 </section>
 

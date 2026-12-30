@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+Disallow: /login
+Disallow: /partner-login
+Disallow: /become-partner
+Disallow: /leadboard
+Disallow: /mis
+Disallow: /lead-form
+Disallow: /p/
+
+Sitemap: https://rupeedial.com/sitemap.xml

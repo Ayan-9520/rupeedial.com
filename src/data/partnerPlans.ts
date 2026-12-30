@@ -16,7 +16,21 @@ export type PartnerPlan = {
 
 export const ACTIVATION_FEE = 999;
 export const RECHARGE_MIN = 500;
+/** Extra lead credit on a wallet top-up. Not cash, and not refundable. */
+export const RECHARGE_BONUS = [
+  { min: 10000, percent: 10 },
+  { min: 5000, percent: 5 },
+] as const;
+
+export function rechargeBonus(paid: number): { percent: number; bonus: number; credited: number } {
+  const slab = RECHARGE_BONUS.find((row) => paid >= row.min);
+  const percent = slab?.percent ?? 0;
+  const bonus = Math.round(paid * (percent / 100));
+  return { percent, bonus, credited: paid + bonus };
+}
 export const PAYOUT_MIN = 1000;
+/** Fallback when the CRM /api/public/plans call fails; the live value is admin-set in CRM. */
+export const DEFAULT_COMMISSION_PERCENT = 1;
 
 export const CATEGORY_LEAD_PRICES: { key: string; label: string; price: number }[] = [
   { key: "loan", label: "Loan leads", price: 149 },

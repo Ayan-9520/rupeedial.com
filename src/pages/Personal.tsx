@@ -1,7 +1,9 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { apiUrl } from "../config/api";
 import { CRM_API_URL } from "../data/partnerPlans";
-import personalLoan from "../assets/images/personal-loan.png";
+import { LoanQuickForm, submitQuickLead, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { loanFigureNote } from "../components/loans/figureNotes";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -260,25 +262,94 @@ interface BackendResponse {
 
 const PersonalLoanPage: React.FC = () => {
  useEffect(() => {
-  document.title =
-    "Personal Loan Online – Eligibility, EMI & Interest Rates | RupeeDial";
+  const title = "Personal Loan Online – Check Eligibility, Interest Rate & Apply | RupeeDial";
+  const description = "Apply for a personal loan online. Compare offers from banks and NBFCs, check eligibility, documents required and EMI before you apply with RupeeDial.";
+  const url = "https://rupeedial.com/personal-loan";
+  const previousTitle = document.title;
+  document.title = title;
 
-  let meta = document.querySelector('meta[name="description"]');
+  const setMeta = (selector: string, attr: "name" | "property", key: string, content: string) => {
+    let node = document.querySelector(selector);
+    const previous = node?.getAttribute("content") ?? null;
+    if (!node) {
+      node = document.createElement("meta");
+      node.setAttribute(attr, key);
+      document.head.appendChild(node);
+    }
+    node.setAttribute("content", content);
+    return previous;
+  };
 
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
+  const prev = {
+    description: setMeta('meta[name="description"]', "name", "description", description),
+    robots: setMeta('meta[name="robots"]', "name", "robots", "index, follow"),
+    ogTitle: setMeta('meta[property="og:title"]', "property", "og:title", title),
+    ogDescription: setMeta('meta[property="og:description"]', "property", "og:description", description),
+    ogUrl: setMeta('meta[property="og:url"]', "property", "og:url", url),
+    twitterTitle: setMeta('meta[name="twitter:title"]', "name", "twitter:title", title),
+    twitterDescription: setMeta('meta[name="twitter:description"]', "name", "twitter:description", description),
+  };
+
+  let canonical = document.querySelector('link[rel="canonical"]');
+  const prevCanonical = canonical?.getAttribute("href") ?? null;
+  if (!canonical) {
+    canonical = document.createElement("link");
+    canonical.setAttribute("rel", "canonical");
+    document.head.appendChild(canonical);
   }
+  canonical.setAttribute("href", url);
 
-  meta.setAttribute(
-    "content",
-    "Apply for personal loan online. Check eligibility, compare interest rates & EMIs from top banks and NBFCs. Fast approval with RupeeDial."
-  );
+  const faqs = [
+    ["What is a Personal Loan?", "A personal loan is an unsecured loan for personal needs such as medical expenses, travel, a wedding or an emergency. The lender decides eligibility and the amount."],
+    ["How much personal loan can I get?", "The loan amount depends on your income, credit profile and the lender’s policy. RupeeDial does not set a fixed amount."],
+    ["Is collateral required for a personal loan?", "A personal loan is generally unsecured, so the lender does not take property as collateral. The lender’s own product rules still apply."],
+    ["Who decides the personal loan interest rate and EMI?", "The bank or NBFC decides the interest rate, EMI, fees and tenure. Those figures appear on the lender’s offer, not as a RupeeDial rate."],
+    ["How long does personal loan disbursal take?", "Disbursal time is set by the lender after it verifies your documents. RupeeDial does not promise a fixed number of hours or days."],
+    ["Is RupeeDial the lender?", "No. RupeeDial is a facilitator. The bank or NBFC on your offer sanctions the loan and sets the rate, eligibility and approval."],
+  ];
+  const schema = document.createElement("script");
+  schema.type = "application/ld+json";
+  schema.id = "personal-loan-schema";
+  schema.textContent = JSON.stringify([
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://rupeedial.com/" },
+        { "@type": "ListItem", position: 2, name: "Personal Loan", item: url },
+      ],
+    },
+  ]);
+  document.head.appendChild(schema);
+
+  return () => {
+    document.title = previousTitle;
+    document.getElementById("personal-loan-schema")?.remove();
+    if (prevCanonical) canonical?.setAttribute("href", prevCanonical);
+    const restore: [string, string | null][] = [
+      ['meta[name="description"]', prev.description],
+      ['meta[name="robots"]', prev.robots],
+      ['meta[property="og:title"]', prev.ogTitle],
+      ['meta[property="og:description"]', prev.ogDescription],
+      ['meta[property="og:url"]', prev.ogUrl],
+      ['meta[name="twitter:title"]', prev.twitterTitle],
+      ['meta[name="twitter:description"]', prev.twitterDescription],
+    ];
+    restore.forEach(([selector, value]) => {
+      if (value) document.querySelector(selector)?.setAttribute("content", value);
+    });
+  };
 }, []);
 
 const [step2Errors, setStep2Errors] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>(1);
+  const [detailPart, setDetailPart] = useState<1 | 2 | 3>(1);
+  const [docMode, setDocMode] = useState<"later" | "now">("later");
   const [loadingEligibility, setLoadingEligibility] = useState(false);
 
   const [form, setForm] = useState<Step1Form>({
@@ -532,7 +603,7 @@ const getSelectClass = (field: string) => {
     }));
   };
 
-  const validateStep1 = (): boolean => {
+  const validateStep1 = (): Record<string, string> => {
     const newErrors: Record<string, string> = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/i;
@@ -598,7 +669,42 @@ if (form.aadhaar && !aadhaarRegex.test(form.aadhaar)) {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
+  };
+
+  const partForError = (key: string): 1 | 2 | 3 => {
+    if (["loanType", "calcMonthlyIncome", "loanAmount", "city"].includes(key)) return 1;
+    if (["fullName", "email", "officialEmail", "mobile", "pan", "aadhaar", "motherName"].includes(key)) return 2;
+    return 3;
+  };
+
+  const continueDetail = (target: 2 | 3) => {
+    const e: Record<string, string> = {};
+    if (detailPart === 1) {
+      if (!form.loanType) e.loanType = "Please select loan type";
+      const calcIncome = Number(form.calcMonthlyIncome || 0);
+      if (!form.calcMonthlyIncome || calcIncome < 15000) {
+        e.calcMonthlyIncome = "Please enter your net monthly income (minimum ₹15,000).";
+      }
+      if (!Number(form.loanAmount || 0)) e.loanAmount = "Please enter required loan amount";
+      if (!form.city) e.city = "Please select your city";
+      if (!form.formMonthlyIncome && calcIncome >= 15000) {
+        setFormValue("formMonthlyIncome", String(calcIncome));
+      }
+    }
+    if (detailPart === 2) {
+      if (!form.fullName.trim()) e.fullName = "Please enter your full name";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Please enter a valid email address";
+      if (!/^[6-9]\d{9}$/.test(form.mobile)) e.mobile = "Enter valid mobile number";
+      if (!form.pan) e.pan = "PAN is required";
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(form.pan)) e.pan = "Enter valid PAN (ABCDE1234F)";
+      if (form.aadhaar && !/^\d{12}$/.test(form.aadhaar)) e.aadhaar = "Aadhaar must be 12 digits";
+    }
+    setErrors(e);
+    if (Object.keys(e).length === 0) {
+      setDetailPart(target);
+      document.getElementById("pl-wizard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   const openOffers = (loanAmountNum: number) => {
@@ -636,15 +742,50 @@ if (form.aadhaar && !aadhaarRegex.test(form.aadhaar)) {
     }, 1500);
   };
 
+  const [quickNote, setQuickNote] = useState("");
+  const [quickDone, setQuickDone] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = async (values: LoanQuickValues) => {
+    setQuickNote("");
+    setQuickBusy(true);
+    try {
+      const income = Number(values.income || 0);
+      const leadId = await submitQuickLead("personal-loan/apply", {
+        loanType: "Personal Loan",
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        mobile: values.mobile,
+        loanAmount: Number(values.loanAmount || 0),
+        city: values.city.trim(),
+        employmentType: values.employmentType,
+        formMonthlyIncome: income,
+        calcMonthlyIncome: income,
+        monthlyIncome: income,
+        existingEmi: Number(values.existingEmi || 0),
+        purpose: values.purpose,
+      });
+      setQuickDone(leadId);
+    } catch (err) {
+      setQuickNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
   const handleCheckEligibility = () => {
     setFoirGuide(null);
 
-    const isValid = validateStep1();
+    const problems = validateStep1();
     const loanAmountNum = Number(form.loanAmount || 0);
     const formIncome = Number(form.formMonthlyIncome || 0);
     const existingEmiNum = Number(form.existingEmi || 0);
 
-    if (!isValid) return;
+    const firstProblem = Object.keys(problems)[0];
+    if (firstProblem) {
+      setDetailPart(partForError(firstProblem));
+      document.getElementById("pl-wizard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
 
     const approxEmi = Math.round(calculateEmi(loanAmountNum, 13, 60));
     const totalEmi = approxEmi + existingEmiNum;
@@ -697,16 +838,6 @@ const handleNextFromStep2 = () => {
 
 
 
-  // generate a client-side lead id: RF-PL-YYYYMMDD-XXXXXX
-  const generateClientLeadId = (): string => {
-    const now = new Date();
-    const y = now.getFullYear().toString();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    const rand = Math.floor(100000 + Math.random() * 900000);
-    return `RF-PL-${y}${m}${d}-${rand}`;
-  };
-
   const handleSubmitApplication = async (): Promise<void> => {
    
 
@@ -726,8 +857,12 @@ if (!loanDetails.motherName?.trim()) {
   return;
 }
 
-if (!loanDetails.officialEmail?.trim()) {
+if (loanDetails.employmentType === "salaried" && !loanDetails.officialEmail?.trim()) {
   alert("Official email is required");
+  return;
+}
+if (loanDetails.officialEmail?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loanDetails.officialEmail.trim())) {
+  alert("Please enter a valid official email");
   return;
 }
  if (!agreeAppTerms) {
@@ -736,7 +871,7 @@ if (!loanDetails.officialEmail?.trim()) {
     }
        setSubmitting(true);
 
-      if (import.meta.env.DEV) {
+      if (import.meta.env.VITE_DIRECT_CRM === "1") {
         const key =
           (import.meta.env.VITE_CRM_PUBLIC_API_KEY as string | undefined) ||
           "rupeedial-website-key-change-me";
@@ -784,11 +919,12 @@ if (!loanDetails.officialEmail?.trim()) {
 
 
 
-      // Files
+      if (docMode === "now") {
       uploaded.kyc.forEach((file) => formData.append("kyc[]", file));
       uploaded.incomeProof.forEach((file) => formData.append("incomeProof[]", file));
       uploaded.bankStatement.forEach((file) => formData.append("bankStatement[]", file));
       uploaded.other.forEach((file) => formData.append("other[]", file));
+      }
 
       const res = await fetch(apiUrl("personal-loan/apply"),
         {
@@ -806,19 +942,14 @@ if (!loanDetails.officialEmail?.trim()) {
         json = raw ? (JSON.parse(raw) as BackendResponse) : null;
       } catch (e: unknown) {
         console.error(e);
-        throw new Error(
-          `Server sent invalid JSON. Status: ${res.status}. Body: ${raw}`
-        );
+        throw new Error("Server returned an invalid response. Please try again.");
       }
-      console.log("API Response:", json);
 
-      if (!res.ok || !json || json.success === false) {
+      if (!res.ok || !json || json.success === false || !json.leadId) {
         throw new Error(json?.message || "Something went wrong");
       }
 
-      // Success – backend leadId ya client-side fallback
-      const finalLeadId = json.leadId || generateClientLeadId();
-      setLeadId(finalLeadId);
+      setLeadId(json.leadId);
 
       setStep(4);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -904,72 +1035,36 @@ We will assist you throughout your loan journey!
     <div className="w-full">
       {/* HERO SECTION – PERSONAL LOAN */}
       <section className="w-full bg-[#F5FFF8] border-b border-emerald-50">
-        <div className="mx-auto flex max-w-6xl flex-col md:flex-row items-center gap-6 md:gap-10 px-4">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-8 md:flex-row md:gap-10 md:py-12">
           {/* LEFT */}
-          <div className="flex-1 min-w-[260px]">
-            <div className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#10662A] shadow-sm border border-[#d8efe6]">
-              Personal · Loan
-            </div>
-
-            <h1 className="mb-2 text-3xl md:text-4xl font-extrabold text-[#10662A]">
-              Compare &amp; Apply{" "}
-              <span className="text-[#390A5D]">Personal Loans Online</span>
-            </h1>
-           <h2 className="text-base md:text-lg font-semibold text-[#10662A] mb-3">
-  Personal Loan Eligibility & Interest Rates in India
-</h2>
-            <p className="text-sm md:text-base text-[#390A5D] mb-5 leading-relaxed">
-              Check your eligibility with top banks &amp; NBFCs in one place.
-              View interest rates, EMIs and processing fees side-by-side and
-              choose the offer that best fits your requirement.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const el = document.getElementById("pl-wizard");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="inline-flex items-center justify-center rounded-lg bg-[#10662A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition"
-              >
-                Check Personal Loan Eligibility
-              </button>
-              <a
-                href="/expert"
-                className="inline-flex items-center justify-center rounded-lg border border-[#10662A] bg-white px-5 py-3 text-sm font-semibold text-[#10662A] transition"
-              >
-                Talk to Loan Expert
-              </a>
-            </div>
+          <div className="min-w-0 flex-1">
+            <LoanHeroCopy
+              badge="Personal Loan"
+              title="Personal Loan Online – Compare & Apply"
+              description="Apply for a personal loan online. Banks and NBFCs share offers for medical, travel, wedding and other personal expenses. The lender decides the rate, amount and approval."
+              points={[
+                "No collateral on this product",
+                "Salaried and self-employed applicants",
+                "Banks and NBFCs on one form",
+                "A specialist calls for income proof",
+              ]}
+              notes={{
+                charges: "✔ Fees are shown on the lender’s offer",
+                credit: "This form is an enquiry. Any credit-score check is decided by the lender.",
+                call: "A loan expert will call you about this application. The call time is not fixed.",
+              }}
+              context={loanFigureNote}
+            />
           </div>
-
-          {/* RIGHT IMAGE */}
-          <div className="flex-1 flex justify-center">
-            <div className="relative">
-             <div className="relative group">
-  <div
-    className="absolute -inset-3 rounded-2xl 
-               opacity-0 
-               group-hover:opacity-100 
-               transition-all duration-300
-               group-hover:shadow-[0_10px_30px_rgba(57,10,93,0.8)]"
-  />
-
-  <img
-    src={personalLoan}
-   alt="Personal loan eligibility and EMI calculator with RupeeDial"
-
-    className="relative 
-               w-[260px] sm:w-[300px] md:w-[340px] h-auto 
-               rounded-xl object-contain
-               transition-transform duration-300
-               group-hover:scale-105"
-  />
-</div>
-
-              </div>
-            
+          <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+            <LoanQuickForm
+              eyebrow="Personal loan"
+              title="Apply for a personal loan"
+              notice={quickNote}
+              done={quickDone}
+              busy={quickBusy}
+              onSubmit={openQuick}
+            />
           </div>
         </div>
       </section>
@@ -977,11 +1072,11 @@ We will assist you throughout your loan journey!
       {/* MAIN CONTENT */}
       <main className="bg-white">
         {/* WIZARD SECTION */}
-        <section id="pl-wizard" className="py-10 md:py-14">
+        <section id="pl-wizard" className="py-8">
           <div className="mx-auto max-w-6xl px-4">
             {/* Step wizard header */}
-            <div className="mb-6 rounded-xl border border-slate-200 bg-[#F5FFF8] p-4 shadow-sm">
-              <div className="grid grid-cols-1 gap-3 text-center text-xs md:grid-cols-4 md:text-sm font-semibold text-[#390A5D]">
+            {false && <div className="mb-5 rounded-2xl border border-[#d8ecdd] bg-white p-3 shadow-sm md:p-4">
+              <div className="grid grid-cols-4 gap-2 text-center text-xs font-semibold text-[#390A5D]">
                 {[
                   "Fill Personal Details",
                   "Compare Bank Offers",
@@ -993,13 +1088,13 @@ We will assist you throughout your loan journey!
                   const isCompleted = step > stepNumber;
 
                   const base =
-                    "w-full md:w-40 max-w-full h-12 rounded-lg flex items-center justify-center md:text-xs font-semibold border text-center px-2";
+                    "flex h-11 items-center justify-center gap-2 rounded-lg border px-2 text-center";
                   const active =
-                    "border-[#390A5D] bg-[#390A5D] text-white shadow-sm";
+                    "border-[#390A5D] bg-[#390A5D] text-white";
                   const completed =
                     "border-[#10662A] bg-[#10662A] text-white";
                   const inactive =
-                    "border-slate-200 bg-slate-100 text-[#390A5D]";
+                    "border-slate-200 bg-slate-50 text-[#390A5D]";
 
                   const cls = isCompleted
                     ? `${base} ${completed}`
@@ -1009,7 +1104,7 @@ We will assist you throughout your loan journey!
 
                   return (
                     <div key={stepNumber} className={cls}>
-                      <span className="mr-2 flex h-6 w-6 items-center justify-center rounded-full border bg-white/10 text-[11px]">
+                      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] ${isActive || isCompleted ? "bg-white text-[#390A5D]" : "border border-[#d8ecdd] bg-white text-[#390A5D]"}`}>
                         {stepNumber}
                       </span>
                       <span>{title}</span>
@@ -1019,28 +1114,28 @@ We will assist you throughout your loan journey!
               </div>
 
               {/* Progress bar */}
-              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
                   className="h-full rounded-full bg-[#10662A] transition-all"
                   style={{ width: progressWidth }}
                 />
               </div>
-            </div>
+            </div>}
 
-            {/* STEP 1 */}
-            {step === 1 && (
+            {false && step === 1 && null}
+            {false && step === 1 && (
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
                 <div className="mb-4 border-b border-slate-100 pb-4">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-[#390A5D] md:text-lg">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#10662A]/10 text-[#10662A] text-xs font-bold">
                       1
                     </span>
-                    Enter Personal &amp; Income Details
+                    Part {detailPart} of 3 · {detailPart === 1 ? "Loan and income" : detailPart === 2 ? "About you" : "Work details"}
                   </h2>
                 </div>
 
-                {/* Eligibility + Loan Type */}
-                <div className="mb-6 rounded-xl bg-[#B0E9B2] p-4 md:p-5">
+                {detailPart === 1 && (
+                <div className="mb-6 rounded-2xl border border-[#d8ecdd] bg-gradient-to-br from-[#f4faf6] to-white p-4 md:p-5">
                   <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#390A5D]">
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-sm text-[#10662A] text-xs font-bold">
                       PL
@@ -1115,9 +1210,11 @@ We will assist you throughout your loan journey!
                     </div>
                   </div>
                 </div>
+                )}
 
-                {/* Main form */}
                 <div className="space-y-4">
+                  {detailPart === 2 && (
+                  <>
                   {/* Row: Full Name + Aadhaar */}
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
@@ -1250,6 +1347,15 @@ We will assist you throughout your loan journey!
                     </div>
                   </div>
 
+                  <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                    <button type="button" className={outlineBtnClass} onClick={() => setDetailPart(1)}>Back</button>
+                    <button type="button" className={primaryBtnClass} onClick={() => continueDetail(3)}>Continue</button>
+                  </div>
+                  </>
+                  )}
+
+                  {detailPart === 1 && (
+                  <>
                   {/* Row: Loan Amount + City */}
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
@@ -1339,7 +1445,14 @@ We will assist you throughout your loan journey!
                       )}
                     </div>
                   </div>
+                  <div className="flex justify-end border-t border-[#eef6f0] pt-4">
+                    <button type="button" className={primaryBtnClass} onClick={() => continueDetail(2)}>Continue</button>
+                  </div>
+                  </>
+                  )}
 
+                  {detailPart === 3 && (
+                  <>
                   {/* Row: Employment Type + Company Type */}
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
@@ -1477,7 +1590,7 @@ We will assist you throughout your loan journey!
                         contact me via call / SMS / WhatsApp / email with loan
                         offers. I have read and agree to the{" "}
                         <a
-                          href="#"
+                          href="/privacy-policy"
                           className="text-[#10662A] underline-offset-2"
                         >
                           Privacy Policy
@@ -1497,24 +1610,24 @@ We will assist you throughout your loan journey!
                         This amount is above the usual income limit
                       </h3>
                       <p>
-                        Income ₹{foirGuide.income.toLocaleString("en-IN")} and total EMI about ₹{foirGuide.totalEmi.toLocaleString("en-IN")} puts the obligation near {foirGuide.foir.toFixed(1)}%. Banks often look for 60–65%. This page does not decline the loan.
+                        Income ₹{foirGuide!.income.toLocaleString("en-IN")} and total EMI about ₹{foirGuide!.totalEmi.toLocaleString("en-IN")} puts the obligation near {foirGuide!.foir.toFixed(1)}%. Banks often look for 60–65%. This page does not decline the loan.
                       </p>
                       <p className="mt-1">
-                        {foirGuide.suggested > 0
-                          ? `A 5-year estimate that fits near 60% is about ₹${foirGuide.suggested.toLocaleString("en-IN")}.`
+                        {foirGuide!.suggested > 0
+                          ? `A 5-year estimate that fits near 60% is about ₹${foirGuide!.suggested.toLocaleString("en-IN")}.`
                           : "Existing EMIs already use most of this income. A specialist can still review the case."}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {foirGuide.suggested > 0 && (
+                        {foirGuide!.suggested > 0 && (
                           <button
                             type="button"
                             className={outlineBtnClass}
                             onClick={() => {
-                              setFormValue("loanAmount", String(foirGuide.suggested));
+                              setFormValue("loanAmount", String(foirGuide!.suggested));
                               setFoirGuide(null);
                             }}
                           >
-                            Use ₹{foirGuide.suggested.toLocaleString("en-IN")}
+                            Use ₹{foirGuide!.suggested.toLocaleString("en-IN")}
                           </button>
                         )}
                         <button
@@ -1528,7 +1641,8 @@ We will assist you throughout your loan journey!
                     </div>
                   )}
 
-                  <div className={actionButtonsClass}>
+                  <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                    <button type="button" className={outlineBtnClass} onClick={() => setDetailPart(2)}>Back</button>
                     <button
                       type="button"
                       className={primaryBtnClass}
@@ -1537,6 +1651,8 @@ We will assist you throughout your loan journey!
                       Check Personal Loan Eligibility
                     </button>
                   </div>
+                  </>
+                  )}
                 </div>
               </div>
             )}
@@ -1984,8 +2100,14 @@ Interest: {bank.interestRate}% | EMI: ₹ {Math.round(
                   </p>
                 </div>
 
-                {/* Personal & Employment Info */}
-                <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
+                <div className="mb-4 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-[#e3efe6] p-3 text-sm"><div className="text-xs text-slate-500">Applicant</div><div className="font-semibold text-[#1f1a2e]">{loanDetails.fullName}</div><div className="text-xs text-slate-500">{loanDetails.mobile}</div></div>
+                  <div className="rounded-2xl border border-[#e3efe6] p-3 text-sm"><div className="text-xs text-slate-500">Loan</div><div className="font-semibold text-[#1f1a2e]">₹{loanDetails.loanAmount.toLocaleString("en-IN")}</div><div className="text-xs text-slate-500">{loanDetails.city}</div></div>
+                  <div className="rounded-2xl border border-[#e3efe6] p-3 text-sm"><div className="text-xs text-slate-500">Work</div><div className="font-semibold text-[#1f1a2e]">{loanDetails.employmentType}</div><div className="text-xs text-slate-500">₹{Number(loanDetails.formMonthlyIncome || 0).toLocaleString("en-IN")} / month</div></div>
+                </div>
+                <details className="rounded-2xl border border-[#e3efe6] p-4" open={!loanDetails.motherName || (loanDetails.employmentType === "salaried" && !loanDetails.officialEmail)}>
+                  <summary className="cursor-pointer text-sm font-semibold text-[#10662A]">A few last details</summary>
+                <h3 className="mb-3 mt-4 text-sm font-semibold text-[#390A5D]">
                   Personal &amp; Employment Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -2134,11 +2256,7 @@ className={getInputClass("officialEmail")}
 
                
 
-                {/* KYC & details */}
-                <h3 className="mt-6 mb-3 text-sm font-semibold text-[#390A5D]">
-                 
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-slate-700">
                       Company Type
@@ -2211,12 +2329,16 @@ className={getInputClass("officialEmail")}
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
-                    Document Upload
-                  </h3>
-
-                  <div className="grid gap-4 md:grid-cols-4">
+                </details>
+                <div className="mt-6 rounded-2xl border border-[#e3efe6] p-4">
+                  <h3 className="text-[15px] font-bold text-[#1f1a2e]">Documents</h3>
+                  <p className="mt-1 text-xs text-slate-500">Most people share salary slips and KYC after the call. Upload now only if they are handy.</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button type="button" aria-pressed={docMode === "later"} onClick={() => setDocMode("later")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "later" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Expert collects them</button>
+                    <button type="button" aria-pressed={docMode === "now"} onClick={() => setDocMode("now")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "now" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Upload now</button>
+                  </div>
+                  {docMode === "now" && (
+                  <div className="mt-4 grid gap-4 md:grid-cols-4">
 
                     {/* KYC Documents */}
                     <div>
@@ -2333,6 +2455,7 @@ className={getInputClass("officialEmail")}
                       </div>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -2373,14 +2496,14 @@ className={getInputClass("officialEmail")}
                       interest rate are at the sole discretion of the bank /
                       NBFC after verification and credit checks. I agree to the{" "}
                       <a
-                        href="#"
+                        href="/terms"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Terms &amp; Conditions
                       </a>{" "}
                       and{" "}
                       <a
-                        href="#"
+                        href="/privacy-policy"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Privacy Policy
@@ -2635,9 +2758,9 @@ className={getInputClass("officialEmail")}
             online.
           </li>
           <li>
-            <strong>Better approval chances:</strong> Shortlisted banks are
-            aligned to your income profile, credit score and city, improving
-            chances of sanction.
+            <strong>Offers matched to your profile:</strong> Banks are shortlisted
+            using your income, credit profile and city. Sanction is still the
+            lender’s decision.
           </li>
           <li>
             <strong>Transparent pricing:</strong> All key details such as rate
@@ -2655,23 +2778,87 @@ className={getInputClass("officialEmail")}
       {/* Documents */}
       <div>
         <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">
-          Indicative Documents Required
+          Personal Loan Documents Required
         </h2>
+        <h3 className="mb-2 text-base font-semibold text-[#390A5D]">Salaried applicants</h3>
         <ul className="list-disc pl-5 space-y-3 leading-relaxed">
           <li>KYC of applicant – PAN &amp; Aadhaar</li>
-          <li>Latest 3–6 months salary slips / income proof</li>
+          <li>Latest 3–6 months salary slips</li>
           <li>Latest 6–12 months bank statement</li>
-          <li>
-            Address proof (utility bill / rent agreement / passport / Aadhaar)
-          </li>
-          <li>
-            Form 16 / ITR / GST returns (as per bank / product policy)
-          </li>
-          <li>
-            For Balance Transfer / BT Cash Out: existing loan sanction letter,
-            repayment track and foreclosure letter.
-          </li>
+          <li>Address proof (utility bill / rent agreement / passport / Aadhaar)</li>
+          <li>Form 16, if the lender asks for it</li>
         </ul>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-[#390A5D]">Self-employed applicants</h3>
+        <ul className="list-disc pl-5 space-y-3 leading-relaxed">
+          <li>KYC of applicant – PAN &amp; Aadhaar</li>
+          <li>ITR or GST returns, as the lender’s product policy requires</li>
+          <li>Latest 6–12 months bank statement</li>
+          <li>Address proof (utility bill / rent agreement / passport / Aadhaar)</li>
+          <li>For Balance Transfer / BT Cash Out: existing loan sanction letter, repayment track and foreclosure letter</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">
+          Personal Loan Interest Rate &amp; Charges
+        </h2>
+        <p className="leading-relaxed">
+          Interest rate, processing fee, tenure and foreclosure charges are set by the bank or NBFC, not by RupeeDial.
+          The offer you see after the eligibility check is the lender’s offer. Compare the rate, EMI and charges on that offer before you proceed.
+        </p>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">
+          Personal Loan Eligibility
+        </h2>
+        <p className="leading-relaxed">
+          A lender checks income, credit score, existing EMIs and banking history. Criteria differ by bank and NBFC.
+        </p>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-[#390A5D]">Personal Loan for Salaried Employees</h3>
+        <p className="leading-relaxed">
+          Salaried applicants usually share salary slips, bank statements and employment details. The lender decides the amount and tenure from that income.
+        </p>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-[#390A5D]">Personal Loan for Self Employed</h3>
+        <p className="leading-relaxed">
+          Self-employed applicants usually share ITR or GST returns and bank statements. Approval depends on the lender’s policy for that profile.
+        </p>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">
+          How to Apply for a Personal Loan Online
+        </h2>
+        <ol className="list-decimal pl-5 space-y-2 leading-relaxed">
+          <li>Fill the personal loan form on this page with your name, income and city.</li>
+          <li>A RupeeDial specialist calls you and checks the documents the lender needs.</li>
+          <li>You compare the bank and NBFC offers shared with you, including rate and EMI.</li>
+          <li>The lender you choose sanctions and disburses the loan. RupeeDial does not sanction it.</li>
+        </ol>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">Related pages</h2>
+        <p className="leading-relaxed">
+          <a className="font-semibold text-[#10662A] underline" href="/home-loan">Home loan</a>
+          {" · "}
+          <a className="font-semibold text-[#10662A] underline" href="/lap-loan">Loan against property</a>
+          {" · "}
+          <a className="font-semibold text-[#10662A] underline" href="/msme-loan">MSME loan</a>
+          {" · "}
+          <a className="font-semibold text-[#10662A] underline" href="/check-eligibility">Check eligibility</a>
+          {" · "}
+          <a className="font-semibold text-[#10662A] underline" href="/expert">Talk to an expert</a>
+          {". There is no public EMI calculator route on this site. The EMI is shown on the lender’s offer after you apply."}
+        </p>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-[#10662A] text-left sm:text-center">Important disclosure</h2>
+        <p className="leading-relaxed">
+          RupeeDial is a loan facilitator. It is not a bank or an NBFC and does not guarantee approval, a rate, or a disbursal time.
+          The lender named on your offer decides eligibility, interest, fees and disbursal.
+        </p>
       </div>
 
     </div>
@@ -2686,45 +2873,21 @@ className={getInputClass("officialEmail")}
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-      <details className="bg-white border rounded-lg p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#390A5D]">
-          What is a Personal Loan?
-        </summary>
-        <p className="mt-2 text-xs text-slate-600">
-          A personal loan is an unsecured loan that can be used for any personal
-          need like medical, travel, wedding or emergencies.
-        </p>
-      </details>
-
-      <details className="bg-white border rounded-lg p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#390A5D]">
-          How much personal loan can I get?
-        </summary>
-        <p className="mt-2 text-xs text-slate-600">
-          You can get up to ₹40–50 lakh depending on income, credit score and
-          lender eligibility.
-        </p>
-      </details>
-
-      <details className="bg-white border rounded-lg p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#390A5D]">
-          Is collateral required for personal loan?
-        </summary>
-        <p className="mt-2 text-xs text-slate-600">
-          No. Personal loans are completely collateral-free and do not require
-          any property or asset.
-        </p>
-      </details>
-
-      <details className="bg-white border rounded-lg p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#390A5D]">
-          How fast can a personal loan be disbursed?
-        </summary>
-        <p className="mt-2 text-xs text-slate-600">
-          In many cases, personal loans can be approved and disbursed within
-          24–48 hours after verification.
-        </p>
-      </details>
+      {[
+        ["What is a Personal Loan?", "A personal loan is an unsecured loan for personal needs such as medical expenses, travel, a wedding or an emergency. The lender decides eligibility and the amount."],
+        ["How much personal loan can I get?", "The loan amount depends on your income, credit profile and the lender’s policy. RupeeDial does not set a fixed amount."],
+        ["Is collateral required for a personal loan?", "A personal loan is generally unsecured, so the lender does not take property as collateral. The lender’s own product rules still apply."],
+        ["Who decides the personal loan interest rate and EMI?", "The bank or NBFC decides the interest rate, EMI, fees and tenure. Those figures appear on the lender’s offer, not as a RupeeDial rate."],
+        ["How long does personal loan disbursal take?", "Disbursal time is set by the lender after it verifies your documents. RupeeDial does not promise a fixed number of hours or days."],
+        ["Is RupeeDial the lender?", "No. RupeeDial is a facilitator. The bank or NBFC on your offer sanctions the loan and sets the rate, eligibility and approval."],
+      ].map(([question, answer]) => (
+        <details key={question} className="bg-white border rounded-lg p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-[#390A5D]">
+            <h3 className="inline text-sm font-semibold text-[#390A5D]">{question}</h3>
+          </summary>
+          <p className="mt-2 text-xs text-slate-600">{answer}</p>
+        </details>
+      ))}
 
     </div>
   </div>

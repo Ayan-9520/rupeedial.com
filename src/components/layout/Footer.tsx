@@ -16,13 +16,14 @@ import {
 const COMPANY_LINKS = [
   { to: "/about", label: "About Us" },
   { to: "/blog", label: "Blog" },
+  { to: "/community", label: "Community" },
   { to: "/expert", label: "Talk to Expert" },
   { to: "/contact", label: "Contact Us" },
 ];
 
 const PARTNER_LINKS = [
   { to: "/leadboard", label: "LeadBoard" },
-  { to: "/partners", label: "Partner Directory" },
+  { to: "/expert", label: "Talk to Expert" },
   { to: "/pricing", label: "Partner Pricing" },
   { to: "/partner-login", label: "Become a Partner" },
   { to: "/learn&earn", label: "Learn & Earn" },
@@ -52,7 +53,7 @@ const SOCIAL = [
 ];
 
 const linkClass =
-  "text-[13px] text-white/70 transition-colors duration-200 hover:text-[#B0E9B2]";
+  "text-[13px] font-medium text-white/75 transition-colors duration-200 hover:text-white";
 
 function FooterAccordion({
   title,
@@ -72,11 +73,11 @@ function FooterAccordion({
         className="flex w-full items-center justify-between py-3.5 text-left md:pointer-events-none md:cursor-default md:py-0 md:mb-4"
         aria-expanded={open}
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B0E9B2]">
+        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white">
           {title}
         </span>
         <FaChevronDown
-          className={`h-3 w-3 text-[#B0E9B2]/80 transition-transform duration-300 md:hidden ${
+          className={`h-3 w-3 text-white/80 transition-transform duration-300 md:hidden ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -123,7 +124,7 @@ const Footer: React.FC = () => {
         <div className="grid gap-10 border-b border-white/10 py-12 lg:grid-cols-12 lg:gap-12 lg:py-14">
           <div className="lg:col-span-5">
             <Link to="/" className="inline-block group">
-              <span className="text-3xl font-extrabold tracking-tight text-[#B0E9B2] transition-colors group-hover:text-white sm:text-[2rem]">
+              <span className="text-3xl font-extrabold tracking-tight text-white transition-colors group-hover:text-white sm:text-[2rem]">
                 Rupee<span className="text-white">Dial</span>
               </span>
             </Link>
@@ -149,12 +150,12 @@ const Footer: React.FC = () => {
           </div>
 
           <div className="lg:col-span-7">
-            <h3 className="mb-5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B0E9B2]">
+            <h3 className="mb-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white">
               Contact
             </h3>
             <ul className="grid gap-4 sm:grid-cols-2">
               <li className="sm:col-span-2 flex gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-[#B0E9B2]">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-white">
                   <FaMapMarkerAlt className="h-4 w-4" />
                 </span>
                 <span className="text-sm leading-relaxed text-white/75">
@@ -170,7 +171,7 @@ const Footer: React.FC = () => {
                   href="tel:+917982953129"
                   className="flex h-full items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-[#B0E9B2]/35 hover:bg-white/[0.07]"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-[#B0E9B2]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-white">
                     <FaPhoneAlt className="h-3.5 w-3.5" />
                   </span>
                   <span>
@@ -186,7 +187,7 @@ const Footer: React.FC = () => {
                   href="mailto:contact@rupeedial.com"
                   className="flex h-full items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-[#B0E9B2]/35 hover:bg-white/[0.07]"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-[#B0E9B2]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#10662A]/40 text-white">
                     <FaEnvelope className="h-3.5 w-3.5" />
                   </span>
                   <span className="min-w-0">
@@ -210,7 +211,7 @@ const Footer: React.FC = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 items-start">
               {productMenus.map((menu) => (
                 <div key={menu.title}>
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B0E9B2] leading-snug">
+                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white leading-snug">
                     {menu.title}
                   </h3>
                   <ul className="space-y-2.5">
@@ -227,7 +228,7 @@ const Footer: React.FC = () => {
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 border-t border-white/10 pt-10">
               <div>
-                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B0E9B2]">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
                   Company
                 </h3>
                 <ul className="space-y-2.5">
@@ -241,7 +242,7 @@ const Footer: React.FC = () => {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B0E9B2]">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
                   Partners
                 </h3>
                 <ul className="space-y-2.5">
@@ -255,7 +256,7 @@ const Footer: React.FC = () => {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B0E9B2]">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
                   Customers
                 </h3>
                 <ul className="space-y-2.5">
@@ -269,7 +270,7 @@ const Footer: React.FC = () => {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B0E9B2]">
+                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
                   Legal
                 </h3>
                 <ul className="space-y-2.5">

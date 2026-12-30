@@ -1,7 +1,10 @@
 // src/pages/Insurance.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { apiUrl } from "../config/api";
-import insurance from "../assets/images/insurance.png";
+import { LoanQuickForm, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { insuranceFigureNote } from "../components/loans/figureNotes";
+import { usePageMeta } from "../hooks/usePageMeta";
 import jsPDF from "jspdf";
 
 type InsuranceType = "health" | "life" | "motor" | "term" | "travel" | "";
@@ -77,32 +80,11 @@ const cities = [
 ];
 
 const InsurancePage: React.FC = () => {
-  useEffect(() => {
-  // ✅ TITLE
-  document.title =
-    "Insurance Plans Online | Health & Loan Protection Insurance | RupeeDial";
-
-  // ✅ META DESCRIPTION
-  let meta = document.querySelector('meta[name="description"]');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.setAttribute("name", "description");
-    document.head.appendChild(meta);
-  }
-  meta.setAttribute(
-    "content",
-    "Compare health insurance and loan protection insurance plans online. Get expert-assisted insurance quotes trusted by banks & NBFCs with RupeeDial."
+  usePageMeta(
+    "Insurance Online – Compare Health & Loan Cover | RupeeDial",
+    "Explore health insurance and loan-protection cover. RupeeDial helps you request a quote. The insurer decides the premium, the cover and whether to issue the policy.",
+    "/insurance"
   );
-
-  // ✅ CANONICAL
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.setAttribute("rel", "canonical");
-    document.head.appendChild(canonical);
-  }
-  canonical.setAttribute("href", "https://rupeedial.com/insurance");
-}, []);
 
   const insuranceTypeLabel: Record<InsuranceType, string> = {
     health: "Health Insurance",
@@ -114,8 +96,10 @@ const InsurancePage: React.FC = () => {
   };
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [coverPart, setCoverPart] = useState<1 | 2>(1);
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [submittingApp, setSubmittingApp] = useState(false);
+  const [confirmDetails, setConfirmDetails] = useState(false);
   const [referenceId, setReferenceId] = useState<string>("");
   const [userDetails, setUserDetails] = useState<UserDetails>({
     fullName: "",
@@ -259,6 +243,11 @@ function scrollTopSmooth() {
       return false;
     }
 
+    if (Number(String(sumInsured).replace(/[^\d]/g, "")) < 100000) {
+      alert("Minimum sum insured is ₹1,00,000.");
+      return false;
+    }
+
     return true;
   }
 async function handleNextFromStep1() {
@@ -291,7 +280,12 @@ scrollTopSmooth();
 
     // ✅ backend ready hoga tab use hoga
     if (data?.success && Array.isArray(data.plans)) {
-      setPlans(data.plans);
+      const fixRupee = (v: unknown) => (typeof v === "string" ? v.replace(/â‚¹/g, "₹") : v);
+      setPlans(
+        data.plans.map((plan: Record<string, unknown>) =>
+          Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, fixRupee(v)]))
+        )
+      );
     } else {
       // 🔥 fallback (MOST IMPORTANT)
       setPlans(basePlans);
@@ -341,10 +335,10 @@ scrollTopSmooth();
       }
     );
 
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
-    if (!data.success) {
-      throw new Error(data.message || "Submission failed");
+    if (!res.ok || !data?.success || !data?.referenceId) {
+      throw new Error(data?.message || "Submission failed");
     }
 
     setReferenceId(data.referenceId);
@@ -373,78 +367,85 @@ scrollTopSmooth();
   const selectClass =
     "w-full rounded-md border border-[#B0E9B2] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#B0E9B2] focus:border-[#B0E9B2]";
 
+  const [quoteNote, setQuoteNote] = useState("");
+  const [quoteDone, setQuoteDone] = useState("");
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const submitQuote = async (values: LoanQuickValues) => {
+    setQuoteNote("");
+    setQuoteBusy(true);
+    try {
+      const res = await fetch(apiUrl("insurance/apply"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userDetails: {
+            fullName: values.fullName.trim(),
+            email: values.email.trim(),
+            mobile: values.mobile,
+            city: values.city.trim(),
+            insuranceType: values.extra === "Loan protection" ? "term" : "health",
+            coverageType: values.employmentType === "self-employed" ? "individual" : "family",
+            sumInsured: values.loanAmount,
+            existingEmi: values.existingEmi,
+            members: "1",
+            smoker: "no",
+            preExisting: "no",
+          },
+          selectedPlan: { name: "To be matched", premiumLabel: "" },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "Could not submit");
+      setQuoteDone(data.referenceId || "received");
+    } catch (err) {
+      setQuoteNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuoteBusy(false);
+    }
+  };
+
   return (
     <main className="bg-white text-[#390A5D]">
       {/* Hero */}
       <section className="bg-[#F5FFF8] border-b border-[#d8efe6]">
         <div className="max-w-6xl mx-auto px-4 py-10 md:py-12">
-          <div className="flex flex-col md:flex-row items-center gap-10 md:gap-8">
+          <div className="flex flex-col items-start gap-8 md:flex-row md:gap-10">
             {/* left */}
-            <div className="flex-1 text-center md:text-left space-y-3">
-              <div className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#10662A] shadow-sm border border-[#d8efe6]">
-                Insurance · Loan Protection · Health
-              </div>
-              <h1 className="text-3xl md:text-4xl font-extrabold text-[#10662A] mb-3">
-                Insurance That Strengthens{" "}
-                <span className="text-[#390A5D]">
-                  {" "}
-                  Your Loan &amp; Financial Security
-                </span>
-              </h1>
-
-              <h2 className="text-base md:text-lg font-semibold text-[#10662A] mb-3">
-                Expert-recommended insurance plans trusted by banks & NBFCs
-              </h2>
-              <p className="text-xs text-[#390A5D]">
-  Currently assisting with Health & Loan Protection insurance only
-</p>
-
-              <p>
-                Secure your loan EMIs, health and family with insurance plans
-                recommended by Rupeedial loan experts. Zero spam. Assisted support.
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center md:justify-start gap-3">
-                <button
-                  type="button"
-                  className="inline-flex items-center rounded-lg bg-[#10662A] px-4 py-2 text-sm font-semibold text-white shadow-sm"
-                  onClick={() => {
-                    const el = document.getElementById("insurance-wizard");
-                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                >
-                  Get Free Quote
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex items-center rounded-lg border border-[#10662A] bg-white px-4 py-2 text-sm font-semibold text-[#10662A]"
-                  onClick={() => {
-                    window.scrollTo({ top: 900, behavior: "smooth" });
-                  }}
-                >
-                  Learn More
-                </button>
-              </div>
+            <div className="min-w-0 flex-1">
+              <LoanHeroCopy
+                badge="Insurance"
+                title="Insurance Online – Health and Loan Cover"
+                description="Request a health or loan-protection quote. The insurer decides the premium and whether to issue the policy."
+                points={[
+                  "Health cover",
+                  "Loan protection cover",
+                  "The insurer confirms the premium after review",
+                ]}
+                chips={["The insurer sets the premium", "RupeeDial does not issue the policy", "Call time is not fixed"]}
+                notes={{
+                  credit: "An insurer decides what it checks before issuing a policy.",
+                  call: "A specialist calls after you request a quote. The time is not fixed.",
+                }}
+                context={insuranceFigureNote}
+              />
             </div>
-
-            {/* right image */}
-            <div className="flex-1 flex justify-center md:justify-end">
-              <div className="relative">
-                <div className="absolute -top-4 -left-4 rounded-2xl bg-[#e4f6ea] w-24 h-24 blur-2xl opacity-70" />
-                <div className="absolute -bottom-6 -right-6 rounded-2xl bg-[#f3e9ff] w-24 h-24 blur-2xl opacity-70" />
-                <div className="relative ">
-                  <img
-                    src={insurance}
-                    alt="Insurance illustration"
-                    className="w-full max-w-[380px] md:max-w-[420px] h-auto rounded-xl object-cover"
-                  />
-                </div>
-              </div>
+            <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+              <LoanQuickForm
+                eyebrow="Insurance"
+                title="Request a quote"
+                extraLabel="Cover"
+                extraOptions={[{ value: "Health", label: "Health" }, { value: "Loan protection", label: "Loan protection" }]}
+                notice={quoteNote}
+                done={quoteDone}
+                busy={quoteBusy}
+                onSubmit={submitQuote}
+              />
             </div>
           </div>
         </div>
       </section>
       {/* Wizard */}
-      <section className="py-10 md:py-12 bg-white" id="insurance-wizard">
+      <section className="hidden py-10 md:py-12 bg-white" id="insurance-wizard">
         <div className="max-w-6xl mx-auto px-4">
           {/* steps header */}
           <div className="bg-[#f5fff8] rounded-xl shadow-sm border border-slate-100 p-4 md:p-6 mb-6">
@@ -538,7 +539,9 @@ scrollTopSmooth();
                   handleNextFromStep1();
                 }}
               >
-                {/* top row: type + sum insured + coverage (2 columns) */}
+                <p className="text-xs font-semibold text-[#10662A]">Part {coverPart} of 2 · {coverPart === 1 ? "Coverage" : "About you"}</p>
+                {coverPart === 1 && (
+                <>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold mb-1 text-[#390A5D]">
@@ -617,7 +620,26 @@ scrollTopSmooth();
                     </select>
                   </div>
                 </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!userDetails.insuranceType || !userDetails.coverageType || Number(userDetails.sumInsured) < 100000) {
+                        alert("Select the cover type and a sum insured of at least ₹1,00,000");
+                        return;
+                      }
+                      setCoverPart(2);
+                    }}
+                    className="rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white"
+                  >
+                    Continue
+                  </button>
+                </div>
+                </>
+                )}
 
+                {coverPart === 2 && (
+                <>
                 {/* personal info */}
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
@@ -787,14 +809,19 @@ scrollTopSmooth();
                   </div>
                 </div>
 
-                <div className="flex flex-wrap justify-center md:justify-center gap-3 pt-2">
+                <div className="flex flex-wrap justify-between gap-3 pt-2">
+                  <button type="button" onClick={() => setCoverPart(1)} className="rounded-full border border-[#d8ecdd] px-5 py-2.5 text-sm font-semibold text-[#10662A]">
+                    Back
+                  </button>
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center rounded-lg bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm"
+                    className="inline-flex items-center justify-center rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm"
                   >
                     View Best Quotes
                   </button>
                 </div>
+                </>
+                )}
               </form>
             </div>
           )}
@@ -806,7 +833,7 @@ scrollTopSmooth();
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                   <div className="h-10 w-10 rounded-full border-2 border-[#10662A] border-t-transparent animate-spin" />
                   <p className="text-sm text-[#390A5D]">
-                    Checking best plans across multiple insurers…
+                    Checking plans across insurers…
                   </p>
                 </div>
               ) : (
@@ -819,12 +846,11 @@ scrollTopSmooth();
                         Plans Available
                       </p>
                       <p className="text-[13px] text-[#390A5D]">
-                        Based on your details we have shortlisted some of the
-                        best plans for you.
+                        Based on your details, a specialist can share insurer options.
+                        The insurer decides which plan to offer.
                       </p>
                       <p className="text-xs text-[#390A5D] mt-1">
-                        Plans recommended by Rupeedial insurance & loan experts
-                        based on your financial profile.
+                        These are sample plans on this page. An insurer confirms the plan and the premium.
                       </p>
 
                     </div>
@@ -1054,9 +1080,7 @@ scrollTopSmooth();
                       Loan Advisory Insight
                     </p>
                     <p>
-                      Maintaining active insurance coverage improves your financial
-                      credibility and supports smoother loan approval with banks and
-                      NBFC partners.
+                      An insurer decides the premium and the cover. Insurance does not by itself change a lender’s loan decision.
                     </p>
                   </div>
                 </div>
@@ -1070,7 +1094,8 @@ scrollTopSmooth();
                   <input
                     type="checkbox"
                     className="mt-[3px] h-4 w-4 rounded border-slate-300 text-[#10662A] focus:ring-[#10662A]"
-                    required
+                    checked={confirmDetails}
+                    onChange={(e) => setConfirmDetails(e.target.checked)}
                   />
                   <span>
                     I confirm that the above details are correct and authorize
@@ -1092,7 +1117,7 @@ scrollTopSmooth();
                   type="button"
                   className="inline-flex items-center rounded-lg bg-[#10662A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
                   onClick={handleSubmitApplication}
-                  disabled={submittingApp}
+                  disabled={submittingApp || !confirmDetails}
                 >
                   {submittingApp ? "Submitting..." : "Submit request →"}
                 </button>
@@ -1113,8 +1138,8 @@ scrollTopSmooth();
                 <p className="text-sm max-w-xl text-[#390A5D]">
                   Your insurance request has been submitted successfully for{" "}
                   <span className="font-semibold">{selectedPlan.name}</span>. Our
-                  expert will contact you within 24 hours to explain the plan
-                  and complete the documentation.
+                  expert will contact you to explain the plan
+                  and complete the documentation. The call time is not fixed.
                 </p>
               </div>
 
@@ -1241,8 +1266,7 @@ scrollTopSmooth();
           Is buying insurance through Rupeedial free?
         </summary>
         <p className="mt-2 text-sm text-[#390A5D]">
-          Yes. Insurance assistance and comparison on Rupeedial is completely
-          free for customers.
+          RupeeDial does not charge a separate fee on this page for the enquiry. The insurer sets the premium.
         </p>
       </details>
 
@@ -1251,8 +1275,7 @@ scrollTopSmooth();
           Does insurance affect my loan eligibility?
         </summary>
         <p className="mt-2 text-sm text-[#390A5D]">
-          Active insurance improves financial stability and supports smoother
-          loan approval with banks and NBFCs.
+          An insurer decides the cover. Having a policy does not by itself change a lender’s loan decision.
         </p>
       </details>
 
@@ -1267,9 +1290,14 @@ scrollTopSmooth();
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not an insurer, and it does not issue policies. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/personal-loan">Personal Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/home-loan">Home Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/expert">Talk to an Expert</a>.
+    </p>
   </div>
 </section>
-
     </main>
   );
 };

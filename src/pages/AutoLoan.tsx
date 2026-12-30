@@ -1,5 +1,8 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { apiUrl } from "../config/api";
+import { LoanQuickForm, submitQuickLead, type LoanQuickValues } from "../components/LoanQuickForm";
+import { LoanHeroCopy } from "../components/LoanHeroCopy";
+import { usePageMeta } from "../hooks/usePageMeta";
 import {
   Car,
   CreditCard,
@@ -7,7 +10,12 @@ import {
   Calculator,
   ArrowRight,
 } from "lucide-react";
-import AutoLoan from "../assets/images/auto-loan.png";
+const indicativeEmi = (principal: number, annualRate: number, months = 60) => {
+  if (!principal || principal <= 0 || !annualRate || months <= 0) return 0;
+  const r = annualRate / 12 / 100;
+  const pow = Math.pow(1 + r, months);
+  return Math.round((principal * r * pow) / (pow - 1));
+};
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -289,34 +297,11 @@ const CAR_RULES = {
 } as const;
 
 const AutoLoanPage: React.FC = () => {
-  useEffect(() => {
-    // Page Title
-    document.title =
-      "Car Loan Online – Eligibility, EMI Calculator & Interest Rates | RupeeDial";
-
-    // Meta Description
-    let meta = document.querySelector('meta[name="description"]');
-
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "description");
-      document.head.appendChild(meta);
-    }
-
-    meta.setAttribute(
-      "content",
-      "Apply for car loan online with RupeeDial. Check eligibility, calculate EMI, compare interest rates for new & used cars from top banks and NBFCs in India."
-    );
-
-    // Canonical URL
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.setAttribute("rel", "canonical");
-      document.head.appendChild(canonical);
-    }
-    canonical.setAttribute("href", "https://rupeedial.com/car-loan");
-  }, []);
+  usePageMeta(
+    "Car Loan Online – Check Eligibility & Apply | RupeeDial",
+    "Explore a car loan for a new or used car. RupeeDial helps you apply to a lender. The lender decides the rate, down payment and approval.",
+    "/auto-loan"
+  );
 
   const [sortBy, setSortBy] = useState<"interest" | "emi" | "processing">("interest");
   const [interestFilter, setInterestFilter] = useState<string[]>([]);
@@ -334,6 +319,8 @@ const AutoLoanPage: React.FC = () => {
     "rounded-lg bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-700";
 
   const [step, setStep] = useState<Step>(1);
+  const [autoPart, setAutoPart] = useState<1 | 2 | 3>(1);
+  const [docMode, setDocMode] = useState<"later" | "now">("later");
   const [agreeAppTerms, setAgreeAppTerms] = useState(false);
 
 
@@ -614,6 +601,11 @@ const selectClass =
     const loanAmountNum = Number(form.loanAmount || 0);
     if (!form.loanAmount || loanAmountNum <= 0)
       newErrors.loanAmount = "Please enter required loan amount";
+    else if (maxLoan > 0 && loanAmountNum > maxLoan)
+      newErrors.loanAmount = `Maximum loan for this car is ₹${maxLoan.toLocaleString("en-IN")}`;
+
+    if (form.existingEmi !== "" && Number(form.existingEmi) < 0)
+      newErrors.existingEmi = "EMI cannot be negative";
 
     if (!form.city) newErrors.city = "Please select your city";
 
@@ -641,6 +633,31 @@ const selectClass =
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const advanceAuto = () => {
+    const next: Record<string, string> = {};
+    if (autoPart === 1) {
+      if (!form.carType) next.carType = "Please select car type";
+      if (!form.carBrand) next.carBrand = "Please select car brand";
+      if (!form.carSegment) next.carSegment = "Please select car model";
+      if (!form.carPrice || Number(form.carPrice) < 200000) next.carPrice = "Minimum car price must be ₹2,00,000";
+    }
+    if (autoPart === 2) {
+      if (!form.fullName.trim()) next.fullName = "Please enter your full name";
+      if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = "Please enter a valid email address";
+      if (!form.mobile.trim() || !/^[6-9]\d{9}$/.test(form.mobile)) next.mobile = "Please enter a valid 10-digit mobile number";
+      const loanAmountNum = Number(form.loanAmount || 0);
+      if (!loanAmountNum) next.loanAmount = "Please enter required loan amount";
+      else if (maxLoan > 0 && loanAmountNum > maxLoan) next.loanAmount = `Maximum loan for this car is ₹${maxLoan.toLocaleString("en-IN")}`;
+      if (form.aadhaar && !/^\d{12}$/.test(form.aadhaar)) next.aadhaar = "Aadhaar must be 12 digits";
+      if (form.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(form.pan)) next.pan = "Please enter a valid PAN (e.g. ABCDE1234F)";
+    }
+    setErrors(next);
+    if (Object.keys(next).length === 0) {
+      setAutoPart((part) => (part === 1 ? 2 : 3));
+      document.getElementById("car-wizard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   const handleCheckEligibility = (e?: React.FormEvent) => {
@@ -701,21 +718,42 @@ const selectClass =
 
   };
 
-
-
-
-
-
-
-  // generate a client-side lead id: RF-PL-YYYYMMDD-XXXXXX
-  const generateClientLeadId = (): string => {
-    const now = new Date();
-    const y = now.getFullYear().toString();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    const rand = Math.floor(100000 + Math.random() * 900000);
-    return `RF-CAR-${y}${m}${d}-${rand}`;
+  const [quickNote, setQuickNote] = useState("");
+  const [quickDone, setQuickDone] = useState("");
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = async (values: LoanQuickValues) => {
+    setQuickNote("");
+    setQuickBusy(true);
+    try {
+      const income = Number(values.income || 0);
+      const loanAmountNum = Number(values.loanAmount || 0);
+      const leadId = await submitQuickLead("auto-loan/apply", {
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        mobile: values.mobile,
+        carPrice: loanAmountNum,
+        carType: values.extra || "New car",
+        loanAmount: loanAmountNum,
+        city: values.city.trim(),
+        employmentType: values.employmentType,
+        formMonthlyIncome: income,
+        monthlyIncome: income,
+        existingEmi: Number(values.existingEmi || 0),
+        purpose: values.purpose,
+      });
+      setQuickDone(leadId);
+    } catch (err) {
+      setQuickNote(err instanceof Error ? err.message : "Could not submit");
+    } finally {
+      setQuickBusy(false);
+    }
   };
+
+
+
+
+
+
 
   const handleSubmitApplication = async (): Promise<void> => {
 
@@ -754,11 +792,12 @@ setSubmitting(true);
 
 
 
-      // Files
+      if (docMode === "now") {
       uploaded.kyc.forEach((file) => formData.append("kyc[]", file));
       uploaded.incomeProof.forEach((file) => formData.append("incomeProof[]", file));
       uploaded.bankStatement.forEach((file) => formData.append("bankStatement[]", file));
       uploaded.other.forEach((file) => formData.append("other[]", file));
+      }
 
       const res = await fetch(
         apiUrl("auto-loan/apply"),
@@ -776,21 +815,14 @@ setSubmitting(true);
       try {
         json = raw ? (JSON.parse(raw) as BackendResponse) : null;
       } catch {
-        // Agar JSON parse fail ho, to raw text show karo
-        throw new Error(
-          `Server sent invalid JSON. Status: ${res.status}. Body: ${raw}`
-        );
+        throw new Error("Server returned an invalid response. Please try again.");
       }
 
-      console.log("API Response:", json);
-
-      if (!res.ok || !json || json.success === false) {
+      if (!res.ok || !json || json.success === false || !json.leadId) {
         throw new Error(json?.message || "Something went wrong");
       }
 
-      // Success – backend leadId ya client-side fallback
-      const finalLeadId = json.leadId || generateClientLeadId();
-      setLeadId(finalLeadId);
+      setLeadId(json.leadId);
 
       setStep(4);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -898,71 +930,37 @@ We will assist you throughout your loan journey!
     <div className="w-full overflow-x-hidden">
       {/* HERO SECTION – PERSONAL LOAN */}
       <section className="w-full bg-[#F5FFF8] border-b border-emerald-50 pb-6">
-        <div className="mx-auto flex max-w-6xl flex-col-reverse md:flex-row md:py-6 items-center gap-6 md:gap-10 px-4">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-8 md:flex-row md:gap-10 md:py-12">
           {/* LEFT */}
-          <div className="flex-1 min-w-[260px]">
-            <div className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#10662A] shadow-sm border border-[#d8efe6]">
-              Car Loan
-            </div>
-
-            <h1 className="mb-2 text-3xl md:text-4xl font-extrabold text-[#10662A]">
-              Car Loan Online  –{" "}
-              <span className="text-[#390A5D]">Eligibility, EMI & Best Interest Rates
-              </span>
-            </h1>
-
-            <h2 className="text-base md:text-lg font-semibold text-[#10662A] mb-3">
-              Finance for new & used cars from top Banks & NBFCs.
-            </h2>
-            <p className="text-sm md:text-base text-[#390A5D] mb-5 leading-relaxed">
-              Simple online form, instant eligibility check and multiple bank offers. Compare interest rates, EMI aur choose karein best car loan option ek hi jagah par.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  document
-                    .getElementById("car-wizard")
-                    ?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="inline-flex items-center justify-center rounded-lg bg-[#10662A] px-5 py-3 text-sm font-semibold text-white"
-              >
-                Check Auto Loan Eligibility
-              </button>
-              <a
-                href="/expert"
-                className="inline-flex items-center justify-center rounded-lg border border-[#10662A] bg-white px-5 py-3 text-sm font-semibold text-[#10662A] transition"
-              >
-                Talk to Loan Expert
-              </a>
-            </div>
+          <div className="min-w-0 flex-1">
+            <LoanHeroCopy
+              badge="Car Loan"
+              title="Car Loan Online – Compare & Apply"
+              description="Finance a new or used car from banks and NBFCs. Share a few details and a specialist matches the lender."
+              points={[
+                "New and used cars",
+                "Salaried and self-employed applicants",
+                "Banks and NBFCs on one form",
+                "A specialist calls for the car and income papers",
+              ]}
+              chips={["The lender sets the rate", "The lender decides any credit check", "Approval time is not fixed"]}
+              notes={{
+                credit: "A lender decides whether its credit check affects your score.",
+                call: "A specialist calls after you apply. The time is not fixed.",
+              }}
+            />
           </div>
-
-          {/* RIGHT IMAGE */}
-          <div className="flex-1 flex justify-center">
-            <div className="relative">
-              <div className="relative group">
-                <div
-                  className="absolute -inset-3 rounded-2xl 
-               opacity-0 
-               group-hover:opacity-100 
-               transition-all duration-300
-               group-hover:shadow-[0_10px_30px_rgba(57,10,93,0.8)]"
-                />
-
-                <img
-                  src={AutoLoan}
-                  alt="MSME Loan Illustration"
-                  className="relative 
-               w-[260px] sm:w-[300px] md:w-[340px] h-auto 
-               rounded-xl object-contain
-               transition-transform duration-300
-               group-hover:scale-105"
-                />
-              </div>
-
-            </div>
-
+          <div className="w-full h-fit w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+            <LoanQuickForm
+              eyebrow="Car loan"
+              title="Apply for a car loan"
+              extraLabel="Car"
+              extraOptions={[{ value: "New car", label: "New car" }, { value: "Used car", label: "Used car" }]}
+              notice={quickNote}
+              done={quickDone}
+              busy={quickBusy}
+              onSubmit={openQuick}
+            />
           </div>
         </div>
       </section>
@@ -973,7 +971,7 @@ We will assist you throughout your loan journey!
         <section id="car-wizard" className="pb-12">
           <div className="mx-auto max-w-6xl px-4">
             {/* Step indicators */}
-            <div className="w-full rounded-2xl bg-white shadow-md border border-[#d8efe6] p-4 md:p-6 space-y-6">
+            {false && <div className="w-full rounded-2xl bg-white shadow-md border border-[#d8efe6] p-4 md:p-6 space-y-6">
 
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
                 <div
@@ -1018,12 +1016,10 @@ We will assist you throughout your loan journey!
                   style={{ width: `${progress}%` }}
                 />
               </div>
-            </div>
+            </div>}
 
-            {/* ========= STEP 1 ========= */}
-
-
-            {step === 1 && (
+            {false && step === 1 && null}
+            {false && step === 1 && (
               <form onSubmit={handleCheckEligibility}>
                 <div className="flex justify-center">
                   <div className="w-full max-w-4xl rounded-2xl bg-white shadow-md border p-4 sm:p-6 space-y-6">
@@ -1034,15 +1030,16 @@ We will assist you throughout your loan journey!
                       </div>
                       <div>
                         <h2 className="text-lg font-semibold text-[#390A5D]">
-                          Enter Car &amp; Loan Details
+                          Part {autoPart} of 3 · {autoPart === 1 ? "The car" : autoPart === 2 ? "About you" : "Income"}
                         </h2>
                         <p className="text-xs md:text-sm text-[#390A5D] opacity-80">
-                          Fill basic details about your car and income to check instant
-                          eligibility.
+                          One part at a time. Offers open after income. Documents come after you pick a lender.
                         </p>
                       </div>
                     </div>
 
+                    {autoPart === 1 && (
+                    <>
                     {/* Loan estimator */}
                     <div className="rounded-xl bg-gradient-to-r from-[#F5FFF8] via-[#F5FFF8] to-white border border-[#d8efe6] p-4 md:p-5 space-y-4 pointer-events-auto">
 
@@ -1201,6 +1198,14 @@ We will assist you throughout your loan journey!
                       </div>
                     </div>
 
+                    <div className="flex justify-end border-t border-[#eef6f0] pt-4">
+                      <button type="button" onClick={advanceAuto} className="rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white">Continue</button>
+                    </div>
+                    </>
+                    )}
+
+                    {autoPart === 2 && (
+                    <>
                     {/* MAIN FORM */}
                     {/* Row 1 */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1355,6 +1360,15 @@ We will assist you throughout your loan journey!
                       </div>
                     </div>
 
+                    <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                      <button type="button" onClick={() => setAutoPart(1)} className="rounded-full border border-[#d8ecdd] px-5 py-2.5 text-sm font-semibold text-[#10662A]">Back</button>
+                      <button type="button" onClick={advanceAuto} className="rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white">Continue</button>
+                    </div>
+                    </>
+                    )}
+
+                    {autoPart === 3 && (
+                    <>
                     {/* Row 3 */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
@@ -1517,7 +1531,7 @@ onChange={handleInputChange}
                         <label htmlFor="privacyPolicy" className="font-medium">
                           I authorize Rupeedial to call or SMS or email me. I have
                           accepted the terms of the{" "}
-                          <a href="#" className="text-[#10662A] underline">
+                          <a href="/privacy-policy" className="text-[#10662A] underline">
                             privacy policy
                           </a>
                           .
@@ -1530,15 +1544,18 @@ onChange={handleInputChange}
                       </div>
                     </div>
 
-                    <div className="flex justify-center pt-2">
+                    <div className="flex justify-between border-t border-[#eef6f0] pt-4">
+                      <button type="button" onClick={() => setAutoPart(2)} className="rounded-full border border-[#d8ecdd] px-5 py-2.5 text-sm font-semibold text-[#10662A]">Back</button>
                       <button
                         type="submit"
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#10662A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#10662A] px-6 py-2.5 text-sm font-semibold text-white"
                       >
                         <ArrowRight className="w-4 h-4" />
                         Check Car Loan Eligibility
                       </button>
                     </div>
+                    </>
+                    )}
 
 
                   </div>
@@ -1739,7 +1756,7 @@ onChange={handleInputChange}
                           <div>
                             Product:{" "}
                             <span className="font-semibold text-[#390A5D]">
-
+                              Car Loan
                             </span>
                           </div>
                           <div>
@@ -1899,8 +1916,8 @@ ${isSelected ? "border-[#10662A]" : "border-slate-200"}`}>
                             {bank.bankName}
                           </div>
                           <div className="text-[11px] text-slate-500">
-                            Interest: {bank.interestRate}% | EMI: ₹{" "}
-                            {bank.emi.toLocaleString("en-IN")}
+                            Interest: {bank.interestRate}% | Indicative EMI: ₹{" "}
+                            {(bank.emi || indicativeEmi(loanDetails.loanAmount, bank.interestRate)).toLocaleString("en-IN")}
                           </div>
                         </div>
 
@@ -1912,14 +1929,14 @@ ${isSelected ? "border-[#10662A]" : "border-slate-200"}`}>
                   </div>
 
                   <p className="mt-1 text-xs text-slate-700">
-                    Loan Amount: ₹{" "}
-                    Interest Rate & EMI will be finalized post sanction.
+                    Loan Amount: ₹ {loanDetails.loanAmount.toLocaleString("en-IN")}. Interest and EMI are indicative until a lender confirms.
 
                   </p>
                 </div>
 
-                {/* Personal & Employment Info */}
-                <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
+                <details className="rounded-2xl border border-[#e3efe6] p-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-[#10662A]">Review car, income and contact</summary>
+                <h3 className="mb-3 mt-4 text-sm font-semibold text-[#390A5D]">
                   Personal &amp; Employment Information
                 </h3>
                 <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
@@ -2109,12 +2126,16 @@ value={loanDetails.aadhaar || ""}
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <h3 className="mb-3 text-sm font-semibold text-[#390A5D]">
-                    Document Upload
-                  </h3>
-
-                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+                </details>
+                <div className="mt-6 rounded-2xl border border-[#e3efe6] p-4">
+                  <h3 className="text-[15px] font-bold text-[#1f1a2e]">Documents</h3>
+                  <p className="mt-1 text-xs text-slate-500">The expert collects RC, income proof and bank statement after the call.</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button type="button" aria-pressed={docMode === "later"} onClick={() => setDocMode("later")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "later" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Expert collects them</button>
+                    <button type="button" aria-pressed={docMode === "now"} onClick={() => setDocMode("now")} className={`rounded-2xl border p-3 text-left text-sm ${docMode === "now" ? "border-[#10662A] bg-[#E8F7EC]" : "border-[#d8ecdd]"}`}>Upload now</button>
+                  </div>
+                  {docMode === "now" && (
+                  <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
 
                     {/* KYC Documents */}
                     <div>
@@ -2234,6 +2255,7 @@ value={loanDetails.aadhaar || ""}
 
 
                   </div>
+                  )}
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -2267,14 +2289,14 @@ value={loanDetails.aadhaar || ""}
                       interest rate are at the sole discretion of the bank /
                       NBFC after verification and credit checks. I agree to the{" "}
                       <a
-                        href="#"
+                        href="/terms"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Terms &amp; Conditions
                       </a>{" "}
                       and{" "}
                       <a
-                        href="#"
+                        href="/privacy-policy"
                         className="text-[#10662A] underline-offset-2"
                       >
                         Privacy Policy
@@ -2331,7 +2353,7 @@ value={loanDetails.aadhaar || ""}
                         Car Loan
                       </span>
                       {" "}
-                      has been shared securely with
+                      is saved with RupeeDial. A specialist will call you. This form does not send the file to the bank. Preferred lenders:
                     </span>
 
                     <div className="mt-2 space-y-1">
@@ -2341,14 +2363,14 @@ value={loanDetails.aadhaar || ""}
                             {bank.bankName}
                           </span>
                           <span>
-                            ₹ {bank.emi.toLocaleString("en-IN")} @ {bank.interestRate}%
+                            ₹ {(bank.emi || indicativeEmi(loanDetails.loanAmount, bank.interestRate)).toLocaleString("en-IN")} @ {bank.interestRate}% indicative
                           </span>
                         </div>
                       ))}
                     </div>
 
                     <div className="mt-2">
-                      The bank will contact you directly for verification.
+                      Final rate and EMI are confirmed only after verification.
                     </div>
                   </div>
                   <div className="mt-4 flex justify-center gap-3">
@@ -2422,12 +2444,10 @@ value={loanDetails.aadhaar || ""}
                   mostly online process.
                 </li>
                 <li>
-                  <strong>Better approval chances:</strong> Offers are personalised
-                  based on your income, credit score and location.
+                  <strong>Matched to your details:</strong> A specialist uses the income and car details you share. The lender decides approval.
                 </li>
                 <li>
-                  <strong>Transparent pricing:</strong> View interest rates, APR,
-                  tenure and charges upfront with no hidden fees.
+                  <strong>Pricing comes from the lender:</strong> Any rate, fee or tenure on this page is indicative until the lender confirms it.
                 </li>
                 <li>
                   <strong>Expert support:</strong> Assistance from documentation to
@@ -2486,8 +2506,7 @@ value={loanDetails.aadhaar || ""}
           How much car loan can I get?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          You can get up to 85–100% of the car’s on-road price depending on your
-          income, credit score and lender policy.
+          The share of the on-road price that can be financed depends on the car, your profile and the lender. This page does not fix that share.
         </p>
       </details>
 
@@ -2496,8 +2515,7 @@ value={loanDetails.aadhaar || ""}
           Is down payment required for car loan?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Yes. Most banks require a down payment of 10–20% of the car value,
-          especially for new vehicles.
+          Many lenders ask for a down payment. The amount is on that lender’s offer.
         </p>
       </details>
 
@@ -2506,12 +2524,17 @@ value={loanDetails.aadhaar || ""}
           What is the tenure of an auto loan?
         </summary>
         <p className="mt-2 text-xs text-slate-600">
-          Car loan tenure usually ranges from 1 to 7 years depending on the
-          vehicle type and lender.
+          Tenure is set by the lender and can differ for a new car and a used car.
         </p>
       </details>
 
     </div>
+    <p className="mt-6 text-center text-xs text-slate-600">
+      RupeeDial is a facilitator. It is not a bank or an NBFC, and it does not sanction car loans. Related pages:{" "}
+      <a className="font-semibold text-[#10662A]" href="/personal-loan">Personal Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/home-loan">Home Loan</a>,{" "}
+      <a className="font-semibold text-[#10662A]" href="/expert">Talk to an Expert</a>.
+    </p>
   </div>
 </section>
 

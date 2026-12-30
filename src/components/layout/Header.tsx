@@ -10,28 +10,29 @@ import {
   FileCheck,
   BookOpen,
   Info,
+  MessagesSquare,
   Mail,
   LayoutGrid,
   BadgeIndianRupee,
   GraduationCap,
 } from "lucide-react";
 import { productMenus } from "../../data/navProducts";
+import { CRM_APP_URL } from "../../data/partnerPlans";
 
 const joinUsLinks = [
   { to: "/partner-login", icon: "🤝", title: "Become a Partner", desc: "CRM, LeadBoard & profile" },
-  { to: "/partners", icon: "📍", title: "Partner Directory", desc: "Find DSAs near you" },
+  { to: "/expert", icon: "📞", title: "Talk to Expert", desc: "Loan counselling" },
   { to: "/pricing", icon: "₹", title: "Partner plans", desc: "Starter · Growth · Pro" },
   { to: "/bnpl-partners", icon: "🚀", title: "BNPL Partners", desc: "Buy now pay later" },
   { to: "/career", icon: "💼", title: "Careers", desc: "Jobs at RupeeDial" },
-  { to: "/expert", icon: "📞", title: "Talk to Expert", desc: "Loan counselling" },
 ];
 
 const DROPDOWN_CLOSE_MS = 200;
 
 const primaryNavLinks = [
+  { to: "/check-eligibility", label: "Eligibility", icon: FileCheck },
   { to: "/learn&earn", label: "Learn & Earn", icon: GraduationCap, exact: true },
   { to: "/leadboard", label: "LeadBoard", icon: LayoutGrid },
-  { to: "/check-eligibility", label: "Eligibility", icon: FileCheck },
 ];
 
 const pricingLink = { to: "/pricing", label: "Pricing", icon: BadgeIndianRupee };
@@ -255,12 +256,12 @@ const Header: React.FC = () => {
             >
               <span className="relative">Apply Loan</span>
             </Link>
-            <Link
-              to="/login"
+            <a
+              href={`${CRM_APP_URL}/auth`}
               className="rounded-xl border-2 border-[#10662A]/70 px-4 py-2 text-sm font-semibold text-[#10662A] transition-all duration-300 hover:border-[#10662A] hover:bg-[#10662A] hover:text-white hover:shadow-md"
             >
               Login
-            </Link>
+            </a>
           </div>
 
           {/* Mobile / tablet menu button */}
@@ -519,6 +520,10 @@ const Header: React.FC = () => {
               <BookOpen className="h-5 w-5 shrink-0 text-[#10662A]" />
               Blog
             </Link>
+            <Link to="/community" className={mobileLinkClass(isActive("/community"))} onClick={() => setMobileOpen(false)}>
+              <MessagesSquare className="h-5 w-5 shrink-0 text-[#10662A]" />
+              Community
+            </Link>
           </div>
         </nav>
 
@@ -539,13 +544,12 @@ const Header: React.FC = () => {
             Apply Loan
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link
-            to="/login"
+          <a
+            href={`${CRM_APP_URL}/auth`}
             className="flex items-center justify-center rounded-xl border-2 border-[#10662A] py-3 text-sm font-semibold text-[#10662A] transition-all hover:bg-[#10662A] hover:text-white"
-            onClick={() => setMobileOpen(false)}
           >
             Login
-          </Link>
+          </a>
         </div>
       </aside>
     </>

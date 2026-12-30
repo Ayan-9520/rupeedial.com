@@ -5,6 +5,7 @@ import {
   CRM_API_URL,
   CRM_APP_URL,
 } from "../data/partnerPlans";
+import { LOAN_MENU } from "../data/loanMenu";
 import { ageLabel, gradeText } from "../data/leadGrades";
 import {
   ArrowUpRight,
@@ -100,8 +101,10 @@ const LeadBoardPage: React.FC = () => {
     setError("");
     try {
       const params = new URLSearchParams({ limit: "48" });
+      const picked = LOAN_MENU.find((item) => item.value === category);
       if (q.trim()) params.set("q", q.trim());
-      if (category !== "all") params.set("product_category", category);
+      else if (picked?.match) params.set("q", picked.match);
+      if (picked?.apiCategory) params.set("product_category", picked.apiCategory);
       const res = await fetch(`${CRM_API_URL}/api/public/marketplace/leads?${params}`);
       if (!res.ok) throw new Error("Could not load LeadBoard");
       const data = await res.json();
@@ -175,10 +178,9 @@ const LeadBoardPage: React.FC = () => {
               onChange={(e) => setCategory(e.target.value)}
               className="h-12 rounded-2xl border border-[#e3eee6] bg-[#f9fcfa] px-4 text-sm font-medium text-[#390A5D] focus:border-[#10662A]/40 focus:outline-none focus:ring-4 focus:ring-[#10662A]/10"
             >
-              <option value="all">All categories</option>
-              {CATEGORY_LEAD_PRICES.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
+              {LOAN_MENU.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
                 </option>
               ))}
             </select>
@@ -198,6 +200,7 @@ const LeadBoardPage: React.FC = () => {
             {total} available lead{total === 1 ? "" : "s"}
           </span>
           <span className="font-medium">From ₹{minPrice}</span>
+          <span className="font-medium text-[#10662A]">Wallet recharge ₹5,000 gets 5% extra credit · ₹10,000 gets 10%</span>
         </div>
 
         {loading ? (
@@ -218,7 +221,7 @@ const LeadBoardPage: React.FC = () => {
               </p>
             </div>
           )}
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {boardCards.map(({ lead, kind }, i) => (
               <article
                 key={`${kind}-${lead.id}`}

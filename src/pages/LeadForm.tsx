@@ -206,6 +206,11 @@ Object.entries(obj).filter(([, v]) => v !== "" && v !== null && v !== undefined)
   // ✅ final data (single clean object)
   const finalData = {
   formNumber,
+  fullName: String(formData.contactPerson || "").trim(),
+  email: String(formData.email || "").trim(),
+  city: String(formData.city || "").trim(),
+  product: String(formData.product || ""),
+  loanAmount: safeNumber(formData.loanAmount),
 
   basicDetails: cleanObject(formData),
 
