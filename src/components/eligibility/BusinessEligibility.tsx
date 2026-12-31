@@ -289,7 +289,7 @@ const BusinessEligibility: React.FC<{ initialFacility?: string }> = ({ initialFa
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{a.summary.facility_label}</p>
               <p className="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{a.summary.headline}</p>
               <p className="mt-1 text-sm text-gray-600">
-                A RupeeDial business loan expert will call you within 24 working hours. Keep your Case ID handy.
+                A RupeeDial business loan expert will call you. The call time is not fixed. Keep your Case ID handy.
               </p>
             </div>
             <div className="shrink-0 rounded-xl bg-[#f4faf6] px-4 py-3 text-center">
@@ -549,7 +549,7 @@ const BusinessEligibility: React.FC<{ initialFacility?: string }> = ({ initialFa
           </button>
         </div>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-500">
-          <Lock className="h-3.5 w-3.5" /> No documents needed now. No effect on your CIBIL score.
+          <Lock className="h-3.5 w-3.5" /> No documents needed now. A lender decides whether its credit check affects your score.
         </p>
       </div>
 

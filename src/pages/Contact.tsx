@@ -487,8 +487,7 @@ setErrors({});
           How soon will RupeeDial contact me after enquiry?
         </summary>
         <p className="mt-2 text-sm text-gray-700">
-          Our team usually contacts you within 24 working hours after submitting
-          the contact form.
+          Our team contacts you after you submit the contact form. The time is not fixed.
         </p>
       </details>
 

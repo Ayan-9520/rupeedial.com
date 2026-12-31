@@ -1492,11 +1492,11 @@ data.sort((a, b) =>
                   {/* Top banner */}
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-green-100 to-blue-50 px-4 py-3 text-xs text-slate-800 shadow-sm">
   <span className="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold text-green-700 bg-white">
-    🔒 100% Secure & Trusted Platform
+    🔒 Enquiry details stay with RupeeDial and the lender you choose
   </span>
 
   <span className="text-[11px] font-semibold text-blue-700">
-    ⚡ 30+ Banks | Instant Offers | No Hidden Charges
+    ⚡ Banks and NBFCs | Lender decides the offer | Fees are on the lender’s letter
   </span>
 
   <div className="text-right">
@@ -1548,7 +1548,7 @@ data.sort((a, b) =>
 
   {offer.processingTime.includes("Instant") && (
     <span className="bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-full font-bold">
-      ⚡ Instant Approval
+      Lender decides approval
     </span>
   )}
 

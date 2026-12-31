@@ -181,7 +181,7 @@ const HomeTopSection = () => {
             </div>
 
             <div className="rd-float-slow absolute -bottom-4 left-8 hidden items-center gap-2 rounded-full border border-[#e2efe6] bg-white px-3.5 py-2 text-xs font-semibold text-[#390A5D] shadow-[0_10px_24px_rgba(16,102,42,0.12)] sm:flex">
-              <ShieldCheck className="h-4 w-4 text-[#10662A]" /> No impact on CIBIL score
+              <ShieldCheck className="h-4 w-4 text-[#10662A]" /> Lender decides the credit check
             </div>
           </div>
         </div>

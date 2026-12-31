@@ -132,7 +132,7 @@ function reply(raw: string): Msg {
     return {
       role: "bot",
       text:
-        "Eligibility check karne se aapka CIBIL score affect nahi hota.\n\nScore improve karne ke tips:\n• EMI / card bill time pe bharein\n• Card limit ka 30% se kam use karein\n• Ek saath bahut jagah loan apply na karein\n\n700+ score pe zyada bank options milte hain.",
+        "Eligibility check ek enquiry hai. Lender decide karta hai ki uska credit check score ko affect karega ya nahi.\n\nScore ke liye aam baatein:\n• EMI / card bill time pe bharein\n• Card limit ka 30% se kam use karein\n• Ek saath bahut jagah loan apply na karein\n\nLender apni policy se score padhta hai.",
       links: [{ label: "Eligibility check (free)", to: "/check-eligibility" }],
     };
   }

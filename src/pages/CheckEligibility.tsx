@@ -178,7 +178,7 @@ const LoanEligibilityPage: React.FC = () => {
   const [leadId, setLeadId] = useState("");
 
   useEffect(() => {
-    document.title = "Check Loan Eligibility Online | Compare 20+ Banks | RupeeDial";
+    document.title = "Check Loan Eligibility Online | RupeeDial";
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) {
       meta = document.createElement("meta");
@@ -187,7 +187,7 @@ const LoanEligibilityPage: React.FC = () => {
     }
     meta.setAttribute(
       "content",
-      "Check your loan eligibility for personal, home, MSME, education, auto loans and more. Compare eligible amount, interest rate and EMI across 20+ banks & NBFCs instantly with RupeeDial."
+      "Check your loan eligibility for personal, home, MSME, education, auto loans and more. Compare indicative amount, interest rate and EMI with RupeeDial. The lender decides the offer."
     );
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -447,7 +447,7 @@ const LoanEligibilityPage: React.FC = () => {
         <p className="mt-2 text-sm text-gray-600 sm:text-base">
           {mode === "business"
             ? "See working capital and term loan limits, government schemes and matching banks for your business. No documents needed."
-            : "Compare amount, interest rate and EMI from 20+ banks and NBFCs. No effect on your CIBIL score."}
+            : "Compare indicative amount, interest rate and EMI. A lender decides whether its credit check affects your score."}
         </p>
         <div className="mt-4 inline-flex rounded-xl border border-[#d8ecdd] bg-white p-1">
           {(
@@ -619,7 +619,7 @@ const LoanEligibilityPage: React.FC = () => {
             {part === 5 && (
             <>
             <div className="mt-6 max-w-md">
-              <Field label="CIBIL score" hint={form.cibil === "0" ? `We'll assume ${ASSUMED_CIBIL} until a bureau check. This does not hit your score.` : undefined}>
+              <Field label="CIBIL score" hint={form.cibil === "0" ? `We'll assume ${ASSUMED_CIBIL} until a bureau check. A lender decides whether its credit check affects your score.` : undefined}>
                 <div className="relative">
                   <select
                     className={`${fieldBase} appearance-none border-slate-200 pr-10`}
@@ -1033,7 +1033,7 @@ const LoanEligibilityPage: React.FC = () => {
             </div>
             <h2 className="mt-4 text-xl font-bold text-gray-900 sm:text-2xl">Application submitted</h2>
             <p className="mt-2 text-sm text-gray-600">
-              A RupeeDial expert will call you within 24 working hours to take your {form.product} forward with {selectedOffer.lender.name}.
+              A RupeeDial expert will call you to take your {form.product} forward with {selectedOffer.lender.name}. The call time is not fixed.
             </p>
 
             <dl className="mt-6 grid gap-3 rounded-2xl bg-[#f4faf6] p-5 text-left text-sm sm:grid-cols-2">
@@ -1069,9 +1069,9 @@ const LoanEligibilityPage: React.FC = () => {
         <section className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              { t: "Negotiated offers", d: "We compare 20+ banks & NBFCs and negotiate better terms on your behalf." },
-              { t: "Guided paperwork", d: "A dedicated expert helps with documents — paperless wherever possible." },
-              { t: "No hidden charges", d: "Checking eligibility is free and never affects your credit score." },
+              { t: "Lender comparison", d: "We help you compare options from banks and NBFCs. The lender sets the terms." },
+              { t: "Guided paperwork", d: "A specialist helps with the documents the lender asks for." },
+              { t: "Eligibility check", d: "Checking eligibility is an enquiry. A lender decides whether its credit check affects your score." },
             ].map((c) => (
               <div key={c.t} className="rounded-2xl border border-[#e2efe6] bg-white/80 p-5">
                 <CheckCircle2 className="h-5 w-5 text-[#10662A]" />

@@ -25,6 +25,10 @@ const pages = [
   "/refund-policy",
   "/bnpl-partners",
   "/bnpl-eligibility",
+  "/partners",
+  "/partners/demo",
+  "/partners/digital",
+  "/partners/agency",
 ];
 
 const loan = fs.readFileSync("src/data/loanProductPages.ts", "utf8");

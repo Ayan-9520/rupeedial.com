@@ -33,12 +33,12 @@ const trustPoints = [
   {
     icon: Users,
     title: "Strong DSA Network",
-    desc: "Wide partner network ensuring higher approval chances.",
+    desc: "Partners help collect the papers a lender asks for. Approval stays with the lender.",
   },
   {
     icon: BadgeCheck,
     title: "Transparent Process",
-    desc: "No hidden charges with complete loan transparency.",
+    desc: "Fees, rate and approval are on the lender’s letter.",
   },
 ];
 
@@ -99,7 +99,7 @@ export default function WhyTrustRupeeDial() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#10662A] to-[#0d4f20] px-6 py-6 text-center shadow-[0_18px_40px_rgba(16,102,42,0.25)] sm:flex-row sm:px-8 sm:text-left">
           <div>
             <p className="text-lg font-bold text-white">Ready to find your best loan offer?</p>
-            <p className="mt-0.5 text-sm text-white/80">Compare banks & NBFCs in minutes — free, with no impact on your CIBIL score.</p>
+            <p className="mt-0.5 text-sm text-white/80">Compare banks and NBFCs. A lender decides whether its credit check affects your score.</p>
           </div>
           <Link
             to="/check-eligibility"

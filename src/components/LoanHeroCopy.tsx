@@ -33,18 +33,18 @@ export function LoanHeroCopy({
         ))}
       </ul>
       <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-[#390A5D]">
-        {(chips ?? [notes?.charges ?? "✔ No hidden charges", "✔ Soft enquiry only", "✔ Quick processing"]).map((chip) => (
+        {(chips ?? [notes?.charges ?? "✔ Fees are on the lender letter", "✔ Enquiry only", "✔ Call time is not fixed"]).map((chip) => (
           <span key={chip}>{chip}</span>
         ))}
       </div>
       <ul className="mt-4 space-y-2 text-left text-xs text-[#390A5D]">
         <li className="flex items-start gap-2">
           <span>🔒</span>
-          <span>{notes?.credit ?? "100% Secure — No impact on credit score"}</span>
+          <span>{notes?.credit ?? "A lender decides whether its credit check affects your score."}</span>
         </li>
         <li className="flex items-start gap-2">
           <span>⏱️</span>
-          <span>{notes?.call ?? <>Our loan expert will call you within <b>24 working hours</b></>}</span>
+          <span>{notes?.call ?? "A specialist calls after you apply. The time is not fixed."}</span>
         </li>
         <li className="flex items-start gap-2 text-[11px] leading-relaxed text-[#390A5D]">
           <span>📜</span>
