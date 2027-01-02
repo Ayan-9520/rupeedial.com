@@ -5,8 +5,10 @@ import WhyTrustRupeeDial from "../components/home/WhyTrustRupeeDial";
 import HowItWorksSection from "../components/home/HowItWorksSection";
 import LoanProductsSlider from "../components/home/LoanProductsSlider";
 import HomeBottomSection from "../components/home/HomeBottomSection";
+import { ContestHomeBanner, useContestFeed } from "../components/contest/ContestPromo";
 
 const Home = () => {
+  const feed = useContestFeed();
   useEffect(() => {
     document.title =
       "RupeeDial | Financial Marketplace & Distribution Network";
@@ -34,6 +36,7 @@ const Home = () => {
   return (
     <main className="bg-white overflow-x-hidden max-w-[100vw]">
       <HomeTopSection />
+      <ContestHomeBanner feed={feed} />
       <HowItWorksSection />
       <LoanProductsSlider />
       <WhyTrustRupeeDial />

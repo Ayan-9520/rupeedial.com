@@ -21,6 +21,65 @@
   }
 }
 
+.contest-strip-on {
+  --header-h: 6.5rem;
+}
+
+@media (min-width: 768px) {
+  .contest-strip-on {
+    --header-h: 7rem;
+  }
+}
+
+@keyframes contestBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.contest-trophy-bob {
+  animation: contestBob 3.2s ease-in-out infinite;
+}
+
+@keyframes contestMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.contest-marquee-track {
+  display: inline-block;
+  animation: contestMarquee 18s linear infinite;
+}
+
+@keyframes contestPlane {
+  0% {
+    transform: translateX(0) translateY(0);
+  }
+  50% {
+    transform: translateX(-18px) translateY(-8px);
+  }
+  100% {
+    transform: translateX(0) translateY(0);
+  }
+}
+.contest-plane {
+  animation: contestPlane 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contest-trophy-bob,
+  .contest-marquee-track,
+  .contest-plane {
+    animation: none;
+  }
+}
+
 body {
   @apply bg-white;
   color: #390a5d;

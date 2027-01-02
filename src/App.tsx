@@ -47,6 +47,14 @@ import ScrollToTop from "./components/layout/ScrollToTop";
 import LoanProductPage from "./components/loans/LoanProductPage";
 import { loanProductRoutes } from "./data/loanProductPages";
 import { isProHost } from "./lib/partnerUrl";
+import ContestsPage from "./pages/Contests";
+import {
+  ContestAnnouncementStrip,
+  ContestFeedProvider,
+  ContestFloatingTrophy,
+  ContestPopup,
+  useContestFeed,
+} from "./components/contest/ContestPromo";
 
 // BLOG PAGES
 
@@ -54,17 +62,30 @@ import BlogProduct from "./pages/blog/BlogProduct";
 import BlogPost from "./pages/blog/BlogPost";
 function MarketingLayout() {
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <Header />
+    <ContestFeedProvider>
+      <MarketingChrome />
+    </ContestFeedProvider>
+  );
+}
+
+function MarketingChrome() {
+  const feed = useContestFeed();
+  const stripOn = feed.published > 0;
+  return (
+    <div className={`min-h-screen bg-white flex flex-col ${stripOn ? "contest-strip-on" : ""}`}>
+      <ContestAnnouncementStrip feed={feed} />
+      <Header stripOffset={stripOn} />
       <ScrollToTop />
       <div className="flex-1 pt-[var(--header-h)]">
         <Outlet />
       </div>
+      <ContestPopup feed={feed} />
+      <ContestFloatingTrophy feed={feed} />
       <ChatBot />
       <div className="mt-8">
         <Newsletter />
       </div>
-      <Footer />
+      <Footer contestsVisible={stripOn} />
     </div>
   );
 }
@@ -118,6 +139,8 @@ const App: React.FC = () => {
             <Route path="/community" element={<Community />} />
             <Route path="/partner-login" element={<PartnerLogin />} />
             <Route path="/become-partner" element={<PartnerLogin />} />
+            <Route path="/contests" element={<ContestsPage />} />
+            <Route path="/contests/:slug" element={<ContestsPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/leadboard" element={<LeadBoard />} />
             <Route path="/pricing" element={<Pricing />} />

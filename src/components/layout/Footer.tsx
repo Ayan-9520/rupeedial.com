@@ -26,6 +26,7 @@ const PARTNER_LINKS = [
   { to: "/expert", label: "Talk to Expert" },
   { to: "/pricing", label: "Partner Pricing" },
   { to: "/partner-login", label: "Become a Partner" },
+  { to: "/contests", label: "Contests & Rewards" },
   { to: "/learn&earn", label: "Learn & Earn" },
   { to: "/career", label: "Careers" },
   { to: "/bnpl-partners", label: "BNPL Partners" },
@@ -93,7 +94,8 @@ function FooterAccordion({
   );
 }
 
-const Footer: React.FC = () => {
+const Footer: React.FC<{ contestsVisible?: boolean }> = ({ contestsVisible = false }) => {
+  const partnerLinks = contestsVisible ? PARTNER_LINKS : PARTNER_LINKS.filter((link) => link.to !== "/contests");
   return (
     <footer className="relative overflow-hidden text-white">
       {/* Atmosphere */}
@@ -246,7 +248,7 @@ const Footer: React.FC = () => {
                   Partners
                 </h3>
                 <ul className="space-y-2.5">
-                  {PARTNER_LINKS.map((link) => (
+                  {partnerLinks.map((link) => (
                     <li key={link.to}>
                       <Link to={link.to} className={linkClass}>
                         {link.label}
@@ -301,7 +303,7 @@ const Footer: React.FC = () => {
             </FooterAccordion>
             <FooterAccordion title="Partners">
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-                {PARTNER_LINKS.map((link) => (
+                {partnerLinks.map((link) => (
                   <li key={link.to}>
                     <Link to={link.to} className={linkClass}>
                       {link.label}

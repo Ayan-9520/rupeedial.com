@@ -366,12 +366,13 @@ const LoanEligibilityPage: React.FC = () => {
             documents: requiredDocs,
             website_lead_id: `ELIG-${Date.now()}`,
             ref_code: queryRef || null,
+            accept_consent: form.acceptConsent,
           }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.success) throw new Error(data.detail || data.message || "Submission failed");
         setLeadId(data.lead_id || "");
-        setCrmLogin({ email: data.email || form.email.trim(), password: data.temporary_password || null });
+        setCrmLogin({ email: data.email || form.email.trim(), password: null });
         setStep(4);
         return;
       }
@@ -1047,7 +1048,7 @@ const LoanEligibilityPage: React.FC = () => {
               <div className="mt-6 rounded-2xl border border-[#d7eadb] bg-white p-4 text-left text-sm">
                 <p className="font-semibold text-[#390A5D]">Your customer login</p>
                 <p className="mt-1 text-[#5c4d72]">Email {crmLogin.email}</p>
-                {crmLogin.password ? <p className="mt-1 text-[#5c4d72]">Password {crmLogin.password}</p> : <p className="mt-1 text-[#5c4d72]">Use the password from your first eligibility check.</p>}
+                <p className="mt-1 text-[#5c4d72]">If a new customer login was created, the password is sent to this email. Use Forgot password if it does not arrive.</p>
                 <a href={`${CRM_APP_URL}/auth`} className="mt-3 inline-flex font-semibold text-[#10662A]">Open customer dashboard</a>
               </div>
             )}

@@ -21,6 +21,7 @@ import { CRM_APP_URL } from "../../data/partnerPlans";
 
 const joinUsLinks = [
   { to: "/partner-login", icon: "🤝", title: "Become a Partner", desc: "CRM, LeadBoard & profile" },
+  { to: "/contests", icon: "🏆", title: "Contests & Rewards", desc: "Travel rewards for partners" },
   { to: "/expert", icon: "📞", title: "Talk to Expert", desc: "Loan counselling" },
   { to: "/pricing", icon: "₹", title: "Partner plans", desc: "Starter · Growth · Pro" },
   { to: "/bnpl-partners", icon: "🚀", title: "BNPL Partners", desc: "Buy now pay later" },
@@ -38,7 +39,8 @@ const primaryNavLinks = [
 const pricingLink = { to: "/pricing", label: "Pricing", icon: BadgeIndianRupee };
 
 
-const Header: React.FC = () => {
+const Header: React.FC<{ stripOffset?: boolean }> = ({ stripOffset = false }) => {
+  const partnerLinks = stripOffset ? joinUsLinks : joinUsLinks.filter((item) => item.to !== "/contests");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileSection, setMobileSection] = useState<"products" | "join" | null>(null);
@@ -173,7 +175,9 @@ const Header: React.FC = () => {
   return (
     <>
       <header
-        className={`site-header fixed inset-x-0 top-0 z-[90] overflow-visible transition-shadow duration-300 ${
+        className={`site-header fixed inset-x-0 z-[90] overflow-visible transition-shadow duration-300 ${
+          stripOffset ? "top-10" : "top-0"
+        } ${
           scrolled
             ? "border-b border-[#b8dfc0] bg-white shadow-[0_4px_20px_rgba(16,102,42,0.1)]"
             : "border-b border-[#a8d4b0] bg-[#EAF8EC] shadow-[0_2px_12px_rgba(16,102,42,0.06)]"
@@ -218,7 +222,7 @@ const Header: React.FC = () => {
               {joinOpen && (
                 <div className="absolute left-1/2 top-full z-[110] w-[280px] -translate-x-1/2 pt-3">
                   <div className="overflow-hidden rounded-xl border border-[#cfe7d5] bg-white p-2 shadow-[0_16px_48px_rgba(16,102,42,0.18)]">
-                    {joinUsLinks.map((item) => (
+                    {partnerLinks.map((item) => (
                       <Link
                         key={item.to}
                         to={item.to}
@@ -290,7 +294,7 @@ const Header: React.FC = () => {
       {productsOpen && (
         <div
           className="fixed inset-x-0 z-[100] hidden xl:block"
-          style={{ top: "calc(var(--header-h) - 16px)" }}
+          style={{ top: stripOffset ? "calc(var(--header-h) + 2.5rem - 16px)" : "calc(var(--header-h) - 16px)" }}
           onMouseEnter={openProducts}
           onMouseLeave={closeProducts}
         >
@@ -359,7 +363,7 @@ const Header: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
-        className={`xl:hidden fixed top-0 right-0 z-[58] flex h-[100dvh] w-[min(100%,360px)] flex-col border-l border-[#cfe7d5]/80 bg-white shadow-[-8px_0_40px_rgba(16,102,42,0.12)] transition-transform duration-500 ease-premium ${
+        className={`xl:hidden fixed ${stripOffset ? "top-10" : "top-0"} right-0 z-[58] flex h-[100dvh] w-[min(100%,360px)] flex-col border-l border-[#cfe7d5]/80 bg-white shadow-[-8px_0_40px_rgba(16,102,42,0.12)] transition-transform duration-500 ease-premium ${
           mobileOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -479,7 +483,7 @@ const Header: React.FC = () => {
               >
                 <div className="overflow-hidden">
                   <div className="space-y-1 border-t border-[#e2f3e6] bg-[#fafdfa] p-3">
-                    {joinUsLinks.map((item) => (
+                    {partnerLinks.map((item) => (
                       <Link
                         key={item.to}
                         to={item.to}

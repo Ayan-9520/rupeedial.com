@@ -56,6 +56,8 @@ function ifscError(value: string) {
 export default function PartnerApplyWizard() {
   const [params] = useSearchParams();
   const sponsor = (params.get("ref") || "").trim();
+  const campaignSource = (params.get("src") || "").trim();
+  const contestSlug = (params.get("contest") || "").trim();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [leadId, setLeadId] = useState<string | null>(null);
@@ -143,6 +145,8 @@ export default function PartnerApplyWizard() {
         activation: "pending",
       },
       sponsor_code: sponsor,
+      campaign_source: campaignSource || undefined,
+      contest_slug: contestSlug || undefined,
     };
 
     try {
@@ -166,6 +170,8 @@ export default function PartnerApplyWizard() {
             city: city.trim(),
             state: stateName.trim() || null,
             ref_code: sponsor || null,
+            campaign_source: campaignSource || null,
+            contest_slug: contestSlug || null,
             documents: profile,
             status: "PENDING",
           }),
@@ -182,6 +188,8 @@ export default function PartnerApplyWizard() {
         formData.append("city", city.trim());
         formData.append("state", stateName.trim());
         formData.append("profile", JSON.stringify(profile));
+        if (campaignSource) formData.append("campaignSource", campaignSource);
+        if (contestSlug) formData.append("contestSlug", contestSlug);
         if (docs.pan) formData.append("pan", docs.pan);
         if (docs.aadhaar) formData.append("aadhar", docs.aadhaar);
         if (docs.bank) formData.append("bank", docs.bank);
