@@ -94,7 +94,7 @@ function FooterAccordion({
   );
 }
 
-const Footer: React.FC<{ contestsVisible?: boolean }> = ({ contestsVisible = false }) => {
+const Footer: React.FC<{ contestsVisible?: boolean }> = ({ contestsVisible = true }) => {
   const partnerLinks = contestsVisible ? PARTNER_LINKS : PARTNER_LINKS.filter((link) => link.to !== "/contests");
   return (
     <footer className="relative overflow-hidden text-white">

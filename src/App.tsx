@@ -85,7 +85,7 @@ function MarketingChrome() {
       <div className="mt-8">
         <Newsletter />
       </div>
-      <Footer contestsVisible={stripOn} />
+      <Footer contestsVisible />
     </div>
   );
 }

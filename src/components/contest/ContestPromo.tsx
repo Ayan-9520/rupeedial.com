@@ -4,22 +4,15 @@ import { Trophy, X } from "lucide-react";
 import { CRM_APP_URL } from "../../data/partnerPlans";
 import {
   countdownParts,
+  DEMO_SHOWCASE,
+  inr,
+  loadContestShowcase,
   loadPublicContests,
   prettyDate,
   recordContestVisit,
+  type ContestShowcase,
   type PublicContestFeed,
 } from "../../lib/publicContests";
-
-const BLOCKED_POPUP = [
-  "/check-eligibility",
-  "/check-loan-eligibility",
-  "/lead-form",
-  "/partner-login",
-  "/become-partner",
-  "/login",
-  "/bnpl-eligibility",
-  "/pricing",
-];
 
 const EMPTY: PublicContestFeed = {
   items: [],
@@ -124,24 +117,19 @@ export function ContestHomeBanner({ feed }: { feed: PublicContestFeed }) {
 
 export function ContestPopup({ feed }: { feed: PublicContestFeed }) {
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
+  const [showcase, setShowcase] = useState<ContestShowcase>(DEMO_SHOWCASE);
+  const [slide, setSlide] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const contest = feed.items[0];
-  const blocked = BLOCKED_POPUP.some((path) => location.pathname.startsWith(path));
-  const allowedPage = (feed.promo.popup_pages || []).some((path) => (path === "/" ? location.pathname === "/" : location.pathname.startsWith(path)));
 
   useEffect(() => {
-    if (!contest || !feed.promo.popup_enabled || blocked || !allowedPage) return;
-    const key = "rd-contest-popup-at";
-    const last = Number(localStorage.getItem(key) || 0);
-    const wait = Math.max(1, feed.promo.popup_frequency_hours || 24) * 3600000;
-    if (last && Date.now() - last < wait) return;
-    const timer = window.setTimeout(() => {
-      setOpen(true);
-      recordContestVisit(location.pathname, contest.slug, "website", "popup_impression");
-    }, Math.max(0, feed.promo.popup_delay_seconds || 5) * 1000);
-    return () => window.clearTimeout(timer);
-  }, [allowedPage, blocked, contest, feed.promo.popup_delay_seconds, feed.promo.popup_enabled, feed.promo.popup_frequency_hours]);
+    setOpen(true);
+    setSlide(0);
+    loadContestShowcase().then((data) => {
+      setShowcase(data);
+      recordContestVisit(location.pathname, data.items[0]?.slug || "", "website", "popup_impression");
+    });
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -154,44 +142,93 @@ export function ContestPopup({ feed }: { feed: PublicContestFeed }) {
   }, [open]);
 
   function close() {
-    localStorage.setItem("rd-contest-popup-at", String(Date.now()));
-    if (contest) recordContestVisit(location.pathname, contest.slug, "website", "popup_dismiss");
+    if (showcase?.items[0]) recordContestVisit(location.pathname, showcase.items[0].slug, "website", "popup_dismiss");
     setOpen(false);
   }
 
-  const countdown = useMemo(() => countdownParts(contest?.end_on || ""), [contest?.end_on]);
-  if (!open || !contest) return null;
+  const cards = showcase?.hall || [];
+  const visible = cards.slice(slide, slide + 4);
+  const countdown = useMemo(() => countdownParts(showcase?.end_on || feed.items[0]?.end_on || "2027-03-31"), [feed.items, showcase?.end_on]);
+  if (!open) return null;
+
+  const destinations = showcase.destinations?.length ? showcase.destinations : ["Kerala", "Phuket/Krabi", "Tashkent", "Singapore"];
 
   return (
-    <div className="fixed inset-0 z-[140] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="contest-popup-title">
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <button ref={closeRef} type="button" onClick={close} className="absolute right-3 top-3 rounded-full bg-[#E8F7EC] p-2 text-[#10662A]" aria-label="Close contest popup">
+    <div className="fixed inset-0 z-[140] grid place-items-center bg-[#06180d]/72 p-3 backdrop-blur-[3px] sm:p-6" role="dialog" aria-modal="true" aria-labelledby="contest-popup-title">
+      <div className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-[32px] bg-white shadow-[0_40px_100px_rgba(57,10,93,0.32)] ring-1 ring-white/50">
+        <button ref={closeRef} type="button" onClick={close} className="absolute right-4 top-4 z-20 grid size-10 place-items-center rounded-full bg-white text-[#390A5D] shadow-lg ring-1 ring-[#d8ecdd]" aria-label="Close contest popup">
           <X className="size-4" />
         </button>
-        <div className="bg-[#0b3d1c] px-6 py-8 text-center text-white">
-          <img src="/contest-trophy.png" alt="" className="contest-trophy-bob mx-auto h-20 w-20 object-contain" />
-          <h2 id="contest-popup-title" className="mt-3 text-2xl font-extrabold text-white">
-            {contest.title}
+        <div className="relative overflow-hidden bg-[linear-gradient(135deg,#0b3d1c_0%,#10662A_46%,#390A5D_100%)] px-4 pb-6 pt-8 text-white sm:px-8">
+          <div className="pointer-events-none absolute -left-10 top-8 h-36 w-36 rounded-full bg-white/10 blur-2xl" aria-hidden />
+          <div className="pointer-events-none absolute -right-8 bottom-0 h-40 w-40 rounded-full bg-[#B0E9B2]/20 blur-2xl" aria-hidden />
+          <p className="text-center text-[11px] font-bold uppercase tracking-[0.32em] text-[#B0E9B2]">Hall of Fame</p>
+          <h2 id="contest-popup-title" className="mt-2 text-center text-2xl font-extrabold text-white sm:text-4xl">
+            {showcase.title}
           </h2>
-          <p className="mt-2 text-sm text-[#E8F7EC]">{contest.tagline}</p>
-          <p className="mt-3 text-sm">
-            {countdown.days}d {countdown.hours}h {countdown.minutes}m left
+          <p className="mt-2 text-center text-sm text-white/80">
+            {showcase.tagline} · {prettyDate(showcase.start_on)} – {prettyDate(showcase.end_on)} · {countdown.days}d left
           </p>
-        </div>
-        <div className="grid grid-cols-4 gap-2 px-6 py-4 text-center text-xs font-semibold text-[#390A5D]">
-          {["Kerala", "Phuket/Krabi", "Tashkent", "Singapore"].map((name) => (
-            <div key={name} className="rounded-xl bg-[#E8F7EC] px-2 py-3">
-              {name}
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {destinations.map((name) => (
+              <span key={name} className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide">
+                {name}
+              </span>
+            ))}
+          </div>
+          <div className="mt-5 flex items-center gap-2">
+            <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-[#10662A] shadow-md" onClick={() => setSlide((value) => Math.max(0, value - 1))} aria-label="Previous rewards">
+              ‹
+            </button>
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 md:grid-cols-4">
+              {(visible.length ? visible : cards.slice(0, 4)).map((card) => (
+                <div key={`${card.contest}-${card.title}`} className="rounded-2xl border border-white/20 bg-white/95 p-3 text-center shadow-[0_12px_30px_rgba(6,24,13,0.18)]">
+                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#F4FBF6] ring-1 ring-[#d8ecdd]">
+                    <img src="/contest-trophy.png" alt="" className="contest-trophy-bob h-10 w-10 object-contain" />
+                  </div>
+                  <p className="mt-2 text-sm font-extrabold text-[#390A5D]">{card.name}</p>
+                  <p className="text-xs font-semibold text-[#10662A]">{card.title}</p>
+                  <p className="mt-1 text-[11px] text-[#5c4d72]">
+                    {card.contest} · {inr(card.target_value)}
+                    {card.travellers ? ` · ${card.travellers} traveller${card.travellers === 1 ? "" : "s"}` : ""}
+                  </p>
+                </div>
+              ))}
             </div>
-          ))}
+            <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-[#10662A] shadow-md" onClick={() => setSlide((value) => Math.min(Math.max(0, cards.length - 4), value + 1))} aria-label="Next rewards">
+              ›
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap justify-center gap-3 px-6 pb-6">
-          <Link to="/contests" onClick={close} className="rounded-full bg-[#10662A] px-5 py-2.5 text-sm font-bold text-white">
-            Explore Rewards
-          </Link>
-          <Link to="/partner-login?src=contest" onClick={close} className="rounded-full border border-[#10662A] px-5 py-2.5 text-sm font-bold text-[#10662A]">
-            Become a Partner
-          </Link>
+        <div className="bg-[#F7F4FB] px-4 py-5 sm:px-8">
+          <div className="grid gap-3 md:grid-cols-2">
+            {(showcase.items || []).slice(0, 2).map((contest) => (
+              <div key={contest.slug} className="overflow-hidden rounded-2xl border border-[#eadff3] bg-white shadow-sm">
+                <div className="bg-[#390A5D] px-4 py-2.5 text-sm font-extrabold text-white">
+                  {contest.title.includes("Used Car") ? "Used Car Loan Contest" : "Secured Loan Contest"}
+                </div>
+                <div className="divide-y divide-[#efe7f5]">
+                  {(contest.slabs || []).slice(0, 4).map((slab) => (
+                    <div key={slab.label} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                      <span className="font-semibold text-[#390A5D]">
+                        {slab.reward_destination} · {slab.reward_title}
+                      </span>
+                      <span className="rounded-full bg-[#F4FBF6] px-2.5 py-0.5 text-xs font-extrabold text-[#10662A]">{inr(slab.target_value || slab.voucher_amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-xs font-semibold text-[#5c4d72]">{showcase.message}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <Link to="/contests" onClick={close} className="rounded-full bg-[#10662A] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(16,102,42,0.28)]">
+              Explore Rewards
+            </Link>
+            <Link to="/partner-login?src=contest" onClick={close} className="rounded-full border border-[#390A5D]/15 bg-white px-5 py-2.5 text-sm font-bold text-[#390A5D]">
+              Become a Partner
+            </Link>
+          </div>
         </div>
       </div>
     </div>

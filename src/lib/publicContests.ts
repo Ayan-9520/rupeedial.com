@@ -68,6 +68,89 @@ const EMPTY: PublicContestFeed = {
   message: "No published contests",
 };
 
+export type ContestShowcaseCard = {
+  name: string;
+  title: string;
+  contest: string;
+  target_value: number;
+  travellers: number;
+  reward_kind: string;
+};
+
+export type ContestShowcase = {
+  demo: boolean;
+  title: string;
+  tagline: string;
+  start_on: string;
+  end_on: string;
+  items: PublicContest[];
+  hall: ContestShowcaseCard[];
+  destinations: string[];
+  message: string;
+};
+
+export const DEMO_SHOWCASE: ContestShowcase = {
+  demo: true,
+  title: "The Grand Reward Challenge 2027",
+  tagline: "Dream. Perform. Explore.",
+  start_on: "2027-01-01",
+  end_on: "2027-03-31",
+  destinations: ["Kerala", "Phuket/Krabi", "Tashkent", "Singapore"],
+  message: "Demo preview. Launch contests stay draft until authorized publish.",
+  items: [
+    {
+      id: "demo-secured",
+      slug: "grand-reward-challenge-2027-secured",
+      title: "THE GRAND REWARD CHALLENGE 2027 — Secured Loans",
+      category: "secured",
+      tagline: "Dream. Perform. Explore.",
+      description: "Secured loan contest preview.",
+      travel_package: "3 Nights and 4 Days, including approved airfare and accommodation.",
+      start_on: "2027-01-01",
+      end_on: "2027-03-31",
+      pdd_deadline: "2027-04-15",
+      winner_announce_on: "2027-04-30",
+      travel_start: "2027-05-01",
+      travel_end: "2027-06-30",
+      products: ["LAP", "Home Loan"],
+      terms: "Qualification uses disbursed business in the contest window after PDD clearance.",
+      require_pdd: true,
+      slabs: [
+        { label: "Kerala", target_value: 100000000, reward_title: "Kerala Escape", reward_destination: "Kerala", travellers: 1, reward_kind: "travel", min_value: 0, max_value: 0, voucher_amount: 0, voucher_quantity: 0 },
+        { label: "Phuket", target_value: 150000000, reward_title: "Phuket Krabi", reward_destination: "Phuket/Krabi", travellers: 1, reward_kind: "travel", min_value: 0, max_value: 0, voucher_amount: 0, voucher_quantity: 0 },
+        { label: "Phuket Duo", target_value: 250000000, reward_title: "Phuket Krabi Duo", reward_destination: "Phuket/Krabi", travellers: 2, reward_kind: "travel", min_value: 0, max_value: 0, voucher_amount: 0, voucher_quantity: 0 },
+        { label: "Tashkent", target_value: 350000000, reward_title: "Tashkent Journey", reward_destination: "Tashkent", travellers: 2, reward_kind: "travel", min_value: 0, max_value: 0, voucher_amount: 0, voucher_quantity: 0 },
+        { label: "Singapore", target_value: 500000000, reward_title: "Singapore Journey", reward_destination: "Singapore", travellers: 2, reward_kind: "travel", min_value: 0, max_value: 0, voucher_amount: 0, voucher_quantity: 0 },
+      ],
+    },
+  ],
+  hall: [
+    { name: "Kerala", title: "Kerala Escape", contest: "Secured", target_value: 100000000, travellers: 1, reward_kind: "travel" },
+    { name: "Phuket/Krabi", title: "Phuket Krabi", contest: "Secured", target_value: 150000000, travellers: 1, reward_kind: "travel" },
+    { name: "Tashkent", title: "Tashkent Journey", contest: "Secured", target_value: 350000000, travellers: 2, reward_kind: "travel" },
+    { name: "Singapore", title: "Singapore Journey", contest: "Secured", target_value: 500000000, travellers: 2, reward_kind: "travel" },
+    { name: "Gift Voucher", title: "Used Car voucher", contest: "Used Car", target_value: 7500000, travellers: 0, reward_kind: "voucher" },
+  ],
+};
+
+export async function loadContestShowcase(): Promise<ContestShowcase> {
+  try {
+    const res = await fetch(`${CRM_API_URL}/api/public/contests/showcase`);
+    if (!res.ok) return DEMO_SHOWCASE;
+    const data = (await res.json()) as ContestShowcase;
+    if (!data?.hall?.length && !data?.items?.length) return DEMO_SHOWCASE;
+    return {
+      ...DEMO_SHOWCASE,
+      ...data,
+      items: data.items?.length ? data.items : DEMO_SHOWCASE.items,
+      hall: data.hall?.length ? data.hall : DEMO_SHOWCASE.hall,
+      destinations: data.destinations?.length ? data.destinations : DEMO_SHOWCASE.destinations,
+    };
+  } catch {
+    return DEMO_SHOWCASE;
+  }
+}
+
 export async function loadPublicContests(): Promise<PublicContestFeed> {
   try {
     const res = await fetch(`${CRM_API_URL}/api/public/contests`);

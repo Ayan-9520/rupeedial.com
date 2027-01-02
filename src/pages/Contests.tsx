@@ -5,6 +5,7 @@ import { CRM_APP_URL } from "../data/partnerPlans";
 import {
   countdownParts,
   inr,
+  loadContestShowcase,
   loadPublicContests,
   prettyDate,
   type PublicContest,
@@ -25,10 +26,11 @@ export default function ContestsPage() {
   useEffect(() => {
     document.title = "Contests & Rewards — RupeeDial";
     loadPublicContests()
-      .then((feed) => {
-        setItems(feed.items);
+      .then(async (feed) => {
+        const rows = feed.items.length ? feed.items : (await loadContestShowcase()).items;
+        setItems(rows);
         if (slug) {
-          const index = feed.items.findIndex((item) => item.slug === slug);
+          const index = rows.findIndex((item) => item.slug === slug);
           if (index >= 0) setActive(index);
         }
       })
@@ -61,7 +63,7 @@ export default function ContestsPage() {
             <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
               <div>
                 <img src="/rupeediallogo.png" alt="RupeeDial" className="h-10 rounded bg-white/90 p-1" />
-                <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[#B0E9B2]">Dream. Perform. Explore.</p>
+                <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[#B0E9B2]">Dream. Perform. Explore. · Demo preview</p>
                 <h1 className="mt-2 text-4xl font-extrabold text-white">{contest.title}</h1>
                 <p className="mt-3 text-lg text-[#E8F7EC]">{contest.tagline}</p>
                 <p className="mt-2 text-sm">

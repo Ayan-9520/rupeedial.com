@@ -40,7 +40,7 @@ const pricingLink = { to: "/pricing", label: "Pricing", icon: BadgeIndianRupee }
 
 
 const Header: React.FC<{ stripOffset?: boolean }> = ({ stripOffset = false }) => {
-  const partnerLinks = stripOffset ? joinUsLinks : joinUsLinks.filter((item) => item.to !== "/contests");
+  const partnerLinks = joinUsLinks;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileSection, setMobileSection] = useState<"products" | "join" | null>(null);
